@@ -10,6 +10,7 @@ import {
   convert,
   own,
   primary,
+  validateValue,
   jsonSize,
   need,
   renderResult,
@@ -20,7 +21,7 @@ import {
 } from '../core/contract.ts'
 import { schemas } from '../core/schema.ts'
 import { readSource, page, type Assets } from '../core/package.ts'
-import { fileInput, one, planBatch, summary, type Entry } from '../core/batch.ts'
+import { batchOptions, fileInput, one, planBatch, summary, type Entry } from '../core/batch.ts'
 import { prompt, starter } from '../core/author.ts'
 
 declare const __ASSETS__: string
@@ -36,19 +37,21 @@ Use one tool as an offline app, a CLI or a local MCP tool.
   toolfold build TOOL [--out app.html] [--lang zh]
   toolfold studio [--out studio.html] [--lang zh]
   toolfold source TOOL [--out tool.js]
-  toolfold run TOOL [--example | --input FILE | --args JSON] [--set key=value] [--json]
-  toolfold batch TOOL FILE... --out NEW_DIRECTORY [--set key=value]
+  toolfold run TOOL [--example | --input FILE | --args JSON] [--set key=value] [--file key=PATH] [--json] [--out FILE]
+  toolfold batch TOOL FILE... --out NEW_DIRECTORY [--set key=value] [--file key=PATH]
   toolfold mcp TOOL [TOOL...]
 
 TOOL is a built-in ID, a .tool.js file, or exported ToolFold HTML.
 For run, pipe UTF-8 data to the first field or pass --input FILE.
---args accepts a JSON object or @file.json. --set can be repeated.
+--args accepts a JSON object or @file.json. Repeat --set or --file for
+different inputs. --file reads a UTF-8 file as the value of one field.
 --json emits {"result":...}. Output files are never overwritten.
 run and batch treat files as data. Review any app before opening it.
 
   toolfold run json-types --example
   toolfold build json-types --out convert.html
   echo '{"id":1}' | toolfold run convert.html --set root=Item
+  toolfold batch locale-audit fr.json es.json --file original=en.json --out reports
   toolfold mcp convert.html
 
 Source 128 KiB · inputs 2 MiB · result 3 MiB · batch 200 files / 48 MiB
@@ -63,13 +66,13 @@ const flags: Record<string, string[]> = {
   test: ['json'],
   build: ['lang', 'out'],
   studio: ['lang', 'out'],
-  run: ['example', 'json', 'set', 'input', 'args', 'out'],
-  batch: ['set', 'out'],
+  run: ['example', 'json', 'set', 'file', 'input', 'args', 'out'],
+  batch: ['set', 'file', 'out'],
   mcp: [],
 }
 function parseFlags(command: string, args: string[]) {
   const position: string[] = [],
-    settings: string[] = []
+    settings: [string, string][] = []
   const opt: Record<string, string> = Object.create(null)
   need(own(flags, command), 'Unknown command. See --help.')
   let end = false
@@ -91,7 +94,7 @@ function parseFlags(command: string, args: string[]) {
     }
     const value = args[++i]
     need(value !== undefined && value.length > 0, 'Supply a value after ' + token + '.')
-    if (key === 'set') settings.push(value)
+    if (key === 'set' || key === 'file') settings.push([key, value])
     else {
       need(!own(opt, key), 'Repeated option --' + key)
       opt[key] = value
@@ -222,19 +225,27 @@ async function main(args: string[]) {
     return
   }
   const params: Values = Object.create(null)
-  for (const s of settings) {
+  for (const [flag, s] of settings) {
     const i = s.indexOf('='),
       key = s.slice(0, i)
     need(
       i > 0 && own(spec.inputs, key),
-      'Expected --set input=value. Valid fields: ' + Object.keys(spec.inputs).join(', '),
+      'Expected --' +
+        flag +
+        ' ' +
+        (flag === 'file' ? 'input=PATH' : 'input=value') +
+        '. Valid fields: ' +
+        Object.keys(spec.inputs).join(', '),
     )
     need(!own(params, key), 'Repeated input ' + key + '.')
-    params[key] = convert(spec.inputs[key], s.slice(i + 1), key)
+    const value = s.slice(i + 1)
+    const raw = flag === 'file' ? readUtf8(read(value, limits.input)) : value
+    params[key] = convert(spec.inputs[key], raw, key)
+    validateValue(key, spec.inputs[key], params[key])
   }
   if (command === 'batch') {
     const paths = position.slice(1)
-    need(!own(params, primary(spec)), 'The first field comes from each file.')
+    const common = batchOptions(spec, params)
     need(opt.out, 'Use --out NEW_DIRECTORY for batch output.')
     planBatch(paths.map(size))
     mkdirSync(opt.out, { mode: 0o700 })
@@ -244,7 +255,7 @@ async function main(args: string[]) {
       const name = paths[i].split(/[\\/]/).at(-1)!
       let result: Entry
       try {
-        result = await one(tool, params, i, { name, bytes: read(paths[i], limits.input) })
+        result = await one(tool, common, i, { name, bytes: read(paths[i], limits.input) })
         if (!result.error) {
           need(total + result.size <= limits.total, 'Batch result limit reached (48 MiB).')
           save(join(opt.out, result.file), result.result)
@@ -283,6 +294,7 @@ async function main(args: string[]) {
 }
 main(process.argv.slice(2)).catch((error) => {
   const p = problem(error)
+  if (error?.code === 'EEXIST') p.en = 'Output path already exists. Choose a new name: ' + error.path
   console.error('ToolFold [' + p.code + '] ' + p.en)
   process.exitCode = error instanceof ToolError && error.code === 'TEST_FAILED' ? 2 : 1
 })

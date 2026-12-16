@@ -2,8 +2,7 @@ tool({
   id: 'json-types',
   title: 'JSON to TypeScript',
   titleZh: 'JSON 转 TypeScript',
-  description:
-    'Infer a TypeScript type from one API payload. Compare every array item to find missing and nullable fields.',
+  description: 'Infer types from JSON, including optional fields, mixed arrays and nulls.',
   descriptionZh: '把接口响应变成 TypeScript 类型。逐项比较数组元素，区分字段缺失和空值。',
   inputs: {
     data: { type: 'json', label: 'API response', labelZh: '接口响应' },

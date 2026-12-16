@@ -62,11 +62,11 @@ export function need(ok: unknown, message: string, cn?: string, code = 'INVALID_
   if (!ok) throw new ToolError(code, message, cn)
 }
 export function problem(e: unknown) {
-  const message = e instanceof Error ? e.message : String(e)
+  const message = (e instanceof Error ? e.message : String(e)) || 'Tool failed without a message.'
   return {
     code: e instanceof ToolError ? e.code : 'ERROR',
     en: message.slice(0, 1500),
-    zh: (e instanceof ToolError ? e.zh : message).slice(0, 1500),
+    zh: ((e instanceof ToolError ? e.zh : message) || '工具运行失败，没有提供错误说明。').slice(0, 1500),
   }
 }
 export function readUtf8(buffer: Uint8Array) {
@@ -324,5 +324,12 @@ export function display(v: Json): string {
   return JSON.stringify(v, null, 2)
 }
 export function renderResult(spec: Spec, v: Json) {
-  return spec.output.type === 'text' ? String(v) : display(v)
+  const result = spec.output.type === 'text' ? String(v) : display(v)
+  need(
+    bytes(result) <= limits.output,
+    'Formatted result exceeds 3 MiB.',
+    '格式化的结果超过 3 MiB。',
+    'LIMIT',
+  )
+  return result
 }

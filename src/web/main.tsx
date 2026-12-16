@@ -1,19 +1,481 @@
+import { render } from 'preact'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { Check, FileUp, LoaderCircle, TriangleAlert, X } from 'lucide'
+import {
+  limits,
+  own,
+  problem,
+  renderResult,
+  need,
+  ToolError,
+  type Lang,
+  type Tool,
+} from '../core/contract.ts'
+import { batchOptions, planBatch, type Entry } from '../core/batch.ts'
+import { unpack, readSource } from '../core/package.ts'
 import { examples } from '../catalog.ts'
-import { unpack } from '../core/package.ts'
-import { request } from './bridge.ts'
-const data = document.querySelector('#toolfold-data')!
-const source = unpack(data.textContent!, data.getAttribute('data-sha256')!) || examples['json-types']
-const view = document.getElementById('root')!
-async function boot() {
-  const tool = await request({ action: 'inspect', source })
-  const { example, results } = await request({ action: 'verify', source })
-  const p = document.createElement('pre')
-  p.textContent = String(example)
-  view.append(p)
-  view.dataset.result = String(results.length)
-  view.dataset.hash = tool.hash
+import { request, stop } from './bridge.ts'
+import { formArguments, fresh, type Mode, type Doc } from './model.ts'
+import { Language, IconButton, I, fileText } from './common.tsx'
+import { Header, Hero, Library, WorkspaceTitle, Footer } from './shell.tsx'
+import { SourceView, TestsView, ConnectView } from './detail.tsx'
+import { GuideDialog, CreateDialog, ExportDialog } from './dialogs.tsx'
+import { BatchView } from './batch.tsx'
+import { PlayView } from './play.tsx'
+
+const record = document.getElementById('toolfold-data')!
+const solo = !!record.textContent
+const hashBits = location.hash.slice(1).split('/')
+const initialTool = hashBits.find((id) => own(examples, id)) ?? 'json-types'
+const language = hashBits.includes('zh')
+  ? 'zh'
+  : hashBits.includes('en')
+    ? 'en'
+    : document.documentElement.lang === 'zh-CN' || navigator.language.startsWith('zh')
+      ? 'zh'
+      : 'en'
+type Dialog = 'help' | 'create' | 'adapt' | 'export' | null
+function App() {
+  const [lang, localize] = useState<Lang>(language)
+  const t = (a: string, b: string) => (lang === 'zh' ? b : a)
+  const [tabs, setTabs] = useState<Doc[]>([])
+  const [active, setActive] = useState('')
+  const [busy, progress] = useState('')
+  const [error, fail] = useState('')
+  const [message, say] = useState('')
+  const [modal, show] = useState<Dialog>(null)
+  const [drop, dropping] = useState(false)
+  const [formFault, formFail] = useState('')
+  const loading = useRef(false),
+    cancelled = useRef(false)
+  const file = useRef<HTMLInputElement>(null)
+  const counter = useRef(0)
+  const doc = tabs.find((w) => w.key === active)
+  const editing = doc && doc.source !== doc.tool.source
+  function add(d: Doc) {
+    setTabs((all) =>
+      all.some((x) => x.key === d.key) ? all.map((x) => (x.key === d.key ? d : x)) : [...all, d],
+    )
+    setActive(d.key)
+  }
+  function patch(part: Partial<Doc>, key = active) {
+    setTabs((all) => all.map((x) => (x.key === key ? { ...x, ...part } : x)))
+  }
+  function dialog(which: Dialog) {
+    formFail('')
+    show(which)
+  }
+  async function work(
+    label: string,
+    task: () => Promise<void>,
+    onError: (message: string) => void = fail,
+  ) {
+    if (loading.current) return
+    loading.current = true
+    cancelled.current = false
+    progress(label)
+    fail('')
+    formFail('')
+    say('')
+    try {
+      await task()
+    } catch (e) {
+      if (cancelled.current) say(t('Stopped', '已停止'))
+      else onError(problem(e)[lang])
+    } finally {
+      loading.current = false
+      progress('')
+    }
+  }
+  function cancel() {
+    cancelled.current = true
+    stop()
+  }
+  async function preview(tool: Tool, key: string, unsaved = false) {
+    const next = fresh(key, tool)
+    next.unsaved = unsaved
+    next.tested = await request({ action: 'test', source: tool.source })
+    try {
+      const value = await request({ action: 'run', source: tool.source, values: tool.spec.example })
+      next.result = renderResult(tool.spec, value)
+      next.stamp = JSON.stringify(next.values)
+    } catch (e) {
+      if (cancelled.current) throw e
+      next.error = problem(e)[lang]
+    }
+    if (next.tested.some((c) => !c.pass)) next.mode = 'tests'
+    return next
+  }
+  function select(id: string) {
+    if (loading.current) return
+    fail('')
+    say('')
+    const found = tabs.find((x) => x.key === id)
+    if (found) {
+      setActive(id)
+      return
+    }
+    if (own(examples, id))
+      void work(t('Loading example…', '正在载入示例…'), async () => {
+        const tool = await request({ action: 'inspect', source: examples[id] })
+        add(await preview(tool, id))
+      })
+  }
+  async function importSource(source: string, app = false) {
+    const tool = await request({ action: 'inspect', source: readSource(source) })
+    const d = await preview(tool, 'user:' + ++counter.current, !app)
+    add(d)
+    dialog(null)
+    if (!app)
+      say(t('Tool loaded. Review the checks before exporting.', '工具已载入，导出前请查看测试结果。'))
+  }
+  function create(source: string) {
+    void work(t('Checking your tool…', '正在检查工具…'), () => importSource(source), formFail)
+  }
+  function openFile(f: File) {
+    void work(t('Opening tool…', '正在打开工具…'), async () => {
+      const raw = await fileText(f, limits.html)
+      await importSource(raw)
+    })
+  }
+  function apply() {
+    if (!doc) return
+    if (!editing) {
+      check()
+      return
+    }
+    void work(
+      t('Checking edits…', '正在核对修改…'),
+      async () => {
+        const tool = await request({ action: 'inspect', source: readSource(doc.source) })
+        const sourceTab = doc.key.startsWith('user:') ? doc.key : 'user:' + ++counter.current
+        const next = await preview(tool, sourceTab, true)
+        if (sourceTab !== doc.key) patch({ source: doc.tool.source, error: undefined })
+        add(next)
+        if (!next.error && next.mode === 'run')
+          say(t('Applied. Example and checks passed.', '已应用，示例和测试均通过。'))
+      },
+      (e) => patch({ error: e }),
+    )
+  }
+  function edited() {
+    if (!editing) return false
+    patch({ mode: 'source' })
+    fail(t('Apply or discard your source edits first.', '请先应用或撤销源码修改。'))
+    return true
+  }
+  function go(mode: Mode) {
+    if (mode !== 'source' && edited()) return
+    fail('')
+    patch({ mode, preview: undefined })
+  }
+  function run() {
+    if (!doc || edited()) return
+    void work(
+      t('Running locally…', '正在本机运行…'),
+      async () => {
+        const values = formArguments(doc.tool.spec, doc.values)
+        const result = await request({ action: 'run', source: doc.tool.source, values })
+        patch({
+          result: renderResult(doc.tool.spec, result),
+          stamp: JSON.stringify(doc.values),
+          error: undefined,
+        })
+        if (window.innerWidth <= 760)
+          requestAnimationFrame(() =>
+            document.querySelector('.outPane')?.scrollIntoView({ block: 'nearest' }),
+          )
+      },
+      (error) => patch({ error, stamp: undefined }),
+    )
+  }
+  function check() {
+    if (!doc || edited()) return
+    void work(t('Testing…', '正在测试…'), async () => {
+      const tested = await request({ action: 'test', source: doc.tool.source })
+      patch({ tested, mode: 'tests', error: undefined })
+    })
+  }
+  function exportApp() {
+    if (!doc || edited()) return
+    void work(t('Checking before export…', '正在核对导出内容…'), async () => {
+      const tested = await request({ action: 'test', source: doc.tool.source })
+      patch({ tested })
+      if (tested.some((r) => !r.pass)) {
+        patch({ mode: 'tests' })
+        throw new ToolError(
+          'TEST_FAILED',
+          'Fix failing tests before export.',
+          '请修复未通过的测试再导出。',
+        )
+      }
+      await request({ action: 'run', source: doc.tool.source, values: doc.tool.spec.example })
+      dialog('export')
+    })
+  }
+  function addFiles(fs: File[]) {
+    if (!doc || edited()) return
+    try {
+      const files = [...doc.files, ...fs]
+      planBatch(files.map((f) => f.size))
+      patch({
+        mode: 'batch',
+        files,
+        entries: [],
+        preview: undefined,
+        batchFault: undefined,
+        error: undefined,
+      })
+      fail('')
+    } catch (e) {
+      fail(problem(e)[lang])
+    }
+  }
+  function batch(failedOnly = false) {
+    if (!doc || edited()) return
+    void work(
+      t('Starting batch…', '准备批处理…'),
+      async () => {
+        const params = batchOptions(doc.tool.spec, formArguments(doc.tool.spec, doc.values, true))
+        const entries: Entry[] = []
+        let total = failedOnly ? doc.entries.reduce((sum, entry) => sum + entry.size, 0) : 0
+        const { files } = doc
+        planBatch(files.map((f) => f.size))
+        patch({ error: undefined, batchFault: undefined })
+        for (const [i, f] of files.entries()) {
+          if (cancelled.current) break
+          progress(t('Running locally · ', '本机运行 · ') + (i + 1) + ' / ' + files.length)
+          let entry = doc.entries[i]
+          if (!failedOnly || !entry || entry.error) {
+            try {
+              need(f.size <= limits.input, 'File exceeds 2 MiB.', '文件超过 2 MiB。')
+              const item = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }
+              if (cancelled.current) break
+              entry = await request({
+                action: 'file',
+                source: doc.tool.source,
+                params,
+                index: i,
+                item,
+                lang,
+              })
+              need(
+                total + entry.size <= limits.total,
+                'Batch outputs reached 48 MiB.',
+                '批量输出已到 48 MiB 上限。',
+              )
+              total += entry.size
+            } catch (e) {
+              if (cancelled.current) break
+              entry = { name: f.name, error: problem(e)[lang], size: 0, result: '', file: '' }
+            }
+          }
+          entries.push(entry)
+        }
+        if (cancelled.current) {
+          for (let i = entries.length; i < files.length; i++)
+            entries.push(
+              (failedOnly && doc.entries[i]) || {
+                name: files[i].name,
+                error: t('Not run', '未运行'),
+                size: 0,
+                result: '',
+                file: '',
+              },
+            )
+        }
+        patch({ entries, preview: undefined })
+      },
+      (e) => patch({ batchFault: e }),
+    )
+  }
+  useEffect(() => {
+    if (solo)
+      void work(t('Opening app…', '打开应用…'), async () => {
+        const source = unpack(record.textContent!, record.getAttribute('data-sha256')!)
+        await importSource(source, true)
+      })
+    else select(initialTool)
+    return () => stop()
+  }, [])
+  useEffect(() => {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
+  }, [lang])
+  useEffect(() => {
+    if (!message) return
+    const clock = setTimeout(() => say(''), 3400)
+    return () => clearTimeout(clock)
+  }, [message])
+  useEffect(() => {
+    const before = (e: BeforeUnloadEvent) => {
+      if (tabs.some((d) => d.source !== d.tool.source || d.unsaved)) {
+        e.preventDefault()
+        e.returnValue = true
+      }
+    }
+    const keys = (e: KeyboardEvent) => {
+      if (modal || loading.current || !doc || e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return
+      e.preventDefault()
+      if (doc.mode === 'run') run()
+      if (doc.mode === 'source') apply()
+      if (doc.mode === 'tests') check()
+    }
+    const over = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) {
+        e.preventDefault()
+        if (!modal && !loading.current) dropping(true)
+      }
+    }
+    const leave = (e: DragEvent) => {
+      if (!e.relatedTarget) dropping(false)
+    }
+    const dropped = (e: DragEvent) => {
+      e.preventDefault()
+      dropping(false)
+      if (loading.current || modal || !e.dataTransfer) return
+      const fs = Array.from(e.dataTransfer.files)
+      if (!fs.length) return
+      if (!solo && fs.length === 1 && /\.(tool\.js|html)$/i.test(fs[0].name)) {
+        openFile(fs[0])
+        return
+      }
+      if (doc && doc.mode === 'run' && fs.length === 1) {
+        const primary = Object.keys(doc.tool.spec.inputs)[0]
+        void work(t('Reading input…', '正在读取输入…'), async () => {
+          patch({
+            values: { ...doc.values, [primary]: await fileText(fs[0]) },
+            changed: true,
+            error: undefined,
+          })
+        })
+      } else addFiles(fs)
+    }
+    window.addEventListener('beforeunload', before)
+    window.addEventListener('keydown', keys)
+    window.addEventListener('dragover', over)
+    window.addEventListener('dragleave', leave)
+    window.addEventListener('drop', dropped)
+    return () => {
+      window.removeEventListener('beforeunload', before)
+      window.removeEventListener('keydown', keys)
+      window.removeEventListener('dragover', over)
+      window.removeEventListener('dragleave', leave)
+      window.removeEventListener('drop', dropped)
+    }
+  }, [doc, lang, tabs, modal])
+  const open = () => file.current?.click()
+  return (
+    <Language.Provider value={lang}>
+      <div id="top" class={solo ? 'solo' : 'studio'}>
+        <Header
+          solo={solo}
+          toggle={() => localize(lang === 'zh' ? 'en' : 'zh')}
+          help={() => dialog('help')}
+          open={open}
+        />
+        <main class="wrap">
+          {!solo && <Hero />}
+          <div class="layout">
+            {!solo && (
+              <Library
+                active={active}
+                tabs={tabs}
+                select={select}
+                create={() => dialog('create')}
+                open={open}
+              />
+            )}
+            <div class="board" aria-busy={!!busy}>
+              {error && (
+                <div class="appError" role="alert">
+                  <I icon={TriangleAlert} />
+                  <span>{error}</span>
+                  {doc && (
+                    <IconButton icon={X} title={t('Dismiss', '关闭提示')} action={() => fail('')} />
+                  )}
+                </div>
+              )}
+              {doc && (
+                <>
+                  <WorkspaceTitle doc={doc} go={go} pack={exportApp} solo={solo} />
+                  <div class="surface" key={doc.key}>
+                    {doc.mode === 'run' ? (
+                      <PlayView doc={doc} patch={patch} run={run} receive={addFiles} />
+                    ) : doc.mode === 'source' ? (
+                      <SourceView doc={doc} patch={patch} apply={apply} create={() => dialog('adapt')} />
+                    ) : doc.mode === 'tests' ? (
+                      <TestsView doc={doc} test={check} source={() => go('source')} />
+                    ) : doc.mode === 'connect' ? (
+                      <ConnectView doc={doc} exportApp={exportApp} />
+                    ) : (
+                      <BatchView doc={doc} patch={patch} add={addFiles} start={batch} />
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </main>
+        <Footer solo={solo} />
+        <input
+          ref={file}
+          type="file"
+          hidden
+          aria-label={t('Tool file', '工具文件')}
+          accept=".js,.html,.txt"
+          onChange={(e) => {
+            const f = e.currentTarget.files?.[0]
+            e.currentTarget.value = ''
+            if (f) openFile(f)
+          }}
+        />
+        {modal === 'help' && <GuideDialog close={() => dialog(null)} />}
+        {(modal === 'create' || modal === 'adapt') && (
+          <CreateDialog
+            close={() => dialog(null)}
+            initial={modal === 'adapt' ? doc?.source : undefined}
+            fault={formFault}
+            load={create}
+          />
+        )}
+        {modal === 'export' && doc && (
+          <ExportDialog
+            doc={doc}
+            close={() => dialog(null)}
+            saved={() => {
+              dialog(null)
+              patch({ unsaved: false })
+              say(
+                t('Download started. Open the HTML file to run it.', '已开始下载，打开 HTML 即可运行。'),
+              )
+            }}
+          />
+        )}
+        {message && (
+          <div class="toast" role="status">
+            <I icon={Check} />
+            {message}
+          </div>
+        )}
+        {drop && (
+          <div class="drop">
+            <I icon={FileUp} size={42} />
+            {t('Drop files here', '松开以载入文件')}
+          </div>
+        )}
+        {busy && (
+          <div class="busy">
+            <div role="status">
+              <I icon={LoaderCircle} />
+              {busy}
+              <button class="quiet" onClick={cancel}>
+                {t('Stop', '停止')}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </Language.Provider>
+  )
 }
-boot().catch((e) => {
-  view.textContent = e.message
-  console.error(e.message)
-})
+render(<App />, document.getElementById('root')!)

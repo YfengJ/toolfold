@@ -1,8 +1,10 @@
 import {
+  argumentsFor,
   bytes,
   convert,
   limits,
   need,
+  own,
   primary,
   problem,
   readUtf8,
@@ -35,6 +37,11 @@ export function fileInput(spec: Spec, raw: Uint8Array, param: Values = {}): Valu
   need(raw.byteLength <= limits.input, 'Input exceeds 2 MiB.', '输入超过 2 MiB。', 'LIMIT')
   const k = primary(spec)
   return { ...param, [k]: convert(spec.inputs[k], readUtf8(raw), k) }
+}
+export function batchOptions(spec: Spec, params: Values) {
+  need(!own(params, primary(spec)), 'The first field comes from each file.', '首个输入来自每个文件。')
+  const inputs = Object.fromEntries(Object.entries(spec.inputs).slice(1))
+  return argumentsFor({ ...spec, inputs }, params)
 }
 export function planBatch(sizes: number[]) {
   need(
