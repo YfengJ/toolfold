@@ -51,6 +51,14 @@ export function Header({
         <a
           class="brand"
           href={solo ? site : '#top'}
+          onClick={
+            solo
+              ? undefined
+              : (e) => {
+                  e.preventDefault()
+                  window.scrollTo(0, 0)
+                }
+          }
           target={solo ? '_blank' : undefined}
           rel="noreferrer"
         >

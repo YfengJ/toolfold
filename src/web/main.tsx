@@ -364,6 +364,20 @@ function App() {
     if (location.hash !== next) history.replaceState(null, '', next)
   }, [lang, active])
   useEffect(() => {
+    if (solo || inBox) return
+    // Follow a second studio link pasted into this tab without throwing away
+    // open tools or their in-memory edits. Fragments can only name built-ins.
+    const follow = () => {
+      if (loading.current || document.querySelector('dialog[open]')) return
+      const [language, id] = location.hash.slice(1).split('/')
+      if (language !== 'zh' && language !== 'en') return
+      localize(language)
+      if (id && own(examples, id)) select(id)
+    }
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [lang, tabs])
+  useEffect(() => {
     if (!message) return
     const clock = setTimeout(() => say(''), 3400)
     return () => clearTimeout(clock)
