@@ -60,7 +60,11 @@ out('licenses.txt', notices)
 out('index.html', page(assets))
 out('toolfold.html', page(assets))
 out('logo.svg', read('src/web/logo.svg'))
-const packed = gzipSync(JSON.stringify(assets), { level: 9 }).toString('base64')
+const compressed = gzipSync(JSON.stringify(assets), { level: 9 })
+// RFC 1952 OS = unknown. zlib otherwise records the builder's platform in byte 9,
+// which changes the CLI and both downstream archives on macOS and Linux.
+compressed[9] = 255
+const packed = compressed.toString('base64')
 const cli = await bundle('src/cli/entry.ts', {
   platform: 'node',
   target: 'node22',
