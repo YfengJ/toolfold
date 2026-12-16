@@ -79,7 +79,7 @@ Call `tool({ ... })` exactly once with the following fields. A tool is a self-co
 | `id` | Start with a lowercase ASCII letter. Use up to 48 lowercase letters, digits, underscores or hyphens. Prefer short hyphenated names. |
 | `title`, `description` | Required user-facing strings up to 96 and 640 characters. Add `titleZh` and `descriptionZh` for a Chinese UI. |
 | `inputs` | 1–20 fields in declaration order. Keys start with an ASCII letter and can include letters, digits and underscores, up to 48 characters. Avoid built-in object property names. |
-| `output` | A `type` of `text` or `json` plus a short `filename` such as `report.md`. Use a plain filename with an extension. |
+| `output` | A `type` of `text` or `json` plus a short `filename` such as `report.md`. Use a plain filename with an extension. For JSON, `trailingNewline: true` adds a final LF to the formatted result for repositories that expect one. It keeps the structured value unchanged. |
 | `example` | An object containing each required input. This runs when a tool opens. |
 | `tests` | Up to 24 cases, each with a unique `name`, an `input` object and either `expect` or `throws`. Strongly recommended. |
 | `run` | A synchronous function receiving one argument object after validation and defaults. Return a string for text output or a JSON value for JSON output. |
@@ -95,7 +95,7 @@ The first input receives piped data or one file per batch item. Use the remainin
 | `json` | A parsed JSON value, including arrays and objects |
 | `boolean` | A checkbox storing `true` or `false` |
 | `number` | A finite number. Optional `min`, `max` and `integer: true` for safe integers |
-| `select` | A string chosen from 1–80 unique string `options` |
+| `select` | A string chosen from 1–256 unique string `options` |
 
 ### Accept JSON Lines
 

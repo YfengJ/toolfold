@@ -25,6 +25,7 @@ export type ViewLabel = { label: string; labelZh?: string; tone?: 'positive' | '
 export type Output = {
   type: 'text' | 'json'
   filename: string
+  trailingNewline?: boolean
   view?: 'table' | 'report'
   fields?: Record<string, ViewLabel>
 }
@@ -287,7 +288,7 @@ export function checkSpec(value: unknown): Spec {
       need(
         Array.isArray(f.options) &&
           f.options.length >= 1 &&
-          f.options.length <= 80 &&
+          f.options.length <= 256 &&
           f.options.every((x) => label(x, 128)) &&
           new Set(f.options).size === f.options.length,
         'Give ' + k + ' a list of unique text options.',
@@ -308,7 +309,13 @@ export function checkSpec(value: unknown): Spec {
     'Set output.type to "text" or "json".',
     'output.type 需要为 text 或 json。',
   )
-  known(m.output, ['type', 'filename', 'view', 'fields'], 'output')
+  known(m.output, ['type', 'filename', 'view', 'fields', 'trailingNewline'], 'output')
+  if (own(m.output, 'trailingNewline'))
+    need(
+      m.output.type === 'json' && typeof m.output.trailingNewline === 'boolean',
+      'Use a boolean trailingNewline for JSON output.',
+      'JSON 输出的 trailingNewline 为布尔值。',
+    )
   if (own(m.output, 'view'))
     need(
       m.output.type === 'json' && (m.output.view === 'table' || m.output.view === 'report'),
@@ -421,7 +428,8 @@ export function display(v: Json): string {
   return JSON.stringify(v, null, 2)
 }
 export function renderResult(spec: Spec, v: Json) {
-  const result = spec.output.type === 'text' ? String(v) : display(v)
+  const result =
+    spec.output.type === 'text' ? String(v) : display(v) + (spec.output.trailingNewline ? '\n' : '')
   need(
     bytes(result) <= limits.output,
     'Formatted result exceeds 3 MiB.',

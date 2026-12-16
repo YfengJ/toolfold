@@ -177,3 +177,24 @@ test('opt-in JSON Lines normalizes pasted and file records, with precise line er
   assert.throws(() => argumentsFor(t.spec, { baseline: [false], candidate: rows }), /array of objects/)
   assert.equal(schemas(t.spec).inputSchema.properties.baseline.type, 'array')
 })
+test('large select fields and a trailing LF round-trip repository-shaped JSON', async () => {
+  const { renderResult } = await import('../src/core/contract.ts')
+  const options = Array.from({ length: 256 }, (_, i) => 'group-' + i)
+  const source = starter
+    .replace('type: "text", label: "Text"', 'type:"select",options:' + JSON.stringify(options))
+    .replace('Build once, run locally.', 'group-12')
+    .replace('filename: "count.json"', 'filename:"count.json",trailingNewline:true')
+    .replace(/tests: \[[\s\S]*?\],\s+run\(/, 'tests:[], run(')
+  const t = await inspect(source)
+  const value = await run(t, t.spec.example)
+  assert.deepEqual(value, { words: 1 })
+  assert.equal(renderResult(t.spec, value), '{\n  "words": 1\n}\n')
+  await assert.rejects(
+    inspect(source.replace(JSON.stringify(options), JSON.stringify([...options, 'other']))),
+    /unique text options/,
+  )
+  await assert.rejects(
+    inspect(source.replace('trailingNewline:true', 'trailingNewline:1')),
+    /boolean trailingNewline/,
+  )
+})
