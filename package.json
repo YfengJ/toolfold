@@ -20,7 +20,9 @@
     "test:layout": "node scripts/layout.mjs",
     "release:files": "npm run build && node scripts/release.mjs",
     "demo": "node scripts/roundtrip.mjs",
-    "verify": "npm run release:files && npm test && npm run test:integration && npm run demo && npm run test:browser && npm run test:layout"
+    "showcase": "node scripts/capture.mjs && node scripts/showcase.mjs",
+    "test:docs": "node scripts/docs.mjs",
+    "verify": "npm run release:files && npm test && npm run test:integration && npm run demo && npm run test:docs && npm run test:browser && npm run test:layout"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",
