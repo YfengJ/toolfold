@@ -12,6 +12,7 @@ import {
   FlaskConical,
   CloudOff,
   PackageOpen,
+  SquareLibrary,
   Check,
   TriangleAlert,
 } from 'lucide'
@@ -123,16 +124,21 @@ export function Library({
   select,
   create,
   open,
+  inBox,
+  bundle,
 }: {
   active?: string
   tabs: Doc[]
   select: (id: string) => void
+  inBox: boolean
+  bundle: () => void
   create: () => void
   open: () => void
 }) {
   const t = useT(),
     l = useLang()
   const custom = tabs.filter((tab) => tab.key.startsWith('user:'))
+  const boxed = tabs.filter((tab) => tab.key.startsWith('box:'))
   return (
     <aside>
       <button class="newTool" onClick={create}>
@@ -154,14 +160,38 @@ export function Library({
             ))}
           </>
         )}
-        <h2>{t('Example tools', '示例工具')}</h2>
-        {catalog.map((x) => (
-          <button class={x.id} aria-pressed={x.id === active} onClick={() => select(x.id)}>
-            <Tile id={x.id} />
-            <span>{x[l]}</span>
-          </button>
-        ))}
+        {inBox && (
+          <>
+            <h2>{t('In this toolbox', '随附工具')}</h2>
+            {boxed.map((x) => (
+              <button key={x.key} aria-pressed={x.key === active} onClick={() => select(x.key)}>
+                <Tile id={x.tool.spec.id} />
+                <span>{label(x.tool.spec, l)}</span>
+              </button>
+            ))}
+          </>
+        )}
+        {!inBox && (
+          <>
+            <h2>{t('Example tools', '示例工具')}</h2>
+            {catalog.map((x) => (
+              <button class={x.id} aria-pressed={x.id === active} onClick={() => select(x.id)}>
+                <Tile id={x.id} />
+                <span>{x[l]}</span>
+              </button>
+            ))}
+          </>
+        )}
       </nav>
+      <button
+        class="quiet boxTrigger"
+        onClick={bundle}
+        title={t('Save a toolbox', '保存工具箱')}
+        aria-label={t('Save a toolbox', '保存工具箱')}
+      >
+        <I icon={SquareLibrary} />
+        <span>{t('Save a toolbox', '保存工具箱')}</span>
+      </button>
       <div class="sideEnd">
         <button class="sideOpen" onClick={open}>
           <I icon={PackageOpen} />

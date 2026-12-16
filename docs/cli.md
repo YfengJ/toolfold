@@ -18,6 +18,33 @@ node toolfold.mjs run convert.html --example
 
 The runner reads a versioned data record inside the HTML and checks its source checksum. It does not execute the page. Use the `source` command to read a tool before running it. Only open or install files you trust.
 
+## Project toolboxes
+
+Build a portable set of up to 20 tools with distinct IDs. Each source can use up to 128 KiB. The combined JSON manifest of IDs and sources can use up to 2 MiB. The builder verifies each example and all bundled tests before writing a file. The toolbox shares one browser runtime.
+
+```sh
+node toolfold.mjs box json-types locale-audit eval-diff --out toolbox.html
+node toolfold.mjs list toolbox.html
+node toolfold.mjs source "toolbox.html#eval-diff" --out compare.tool.js
+node toolfold.mjs test "toolbox.html#eval-diff"
+node toolfold.mjs run "toolbox.html#eval-diff" --example
+node toolfold.mjs skill "toolbox.html#locale-audit" --out audit.zip
+```
+
+The suffix `#id` on a path ending in `.html` selects a single tool. Use the whole quoted path for names with spaces. Rename a file whose literal name ends with `.html#id` before using this syntax. A multi-tool file needs an ID for single-tool commands. `list` and `source` read the manifest without running its JavaScript. The execution commands check the selected source ID against the manifest.
+
+Open the file in a trusted browser. Choose **CLI & MCP** to copy commands. The examples use `toolbox.html` as the filename. The generated client command initially shares just the active tool. **Expose every tool in this toolbox** switches the command to the whole saved selection.
+
+```sh
+# Expose only the selected tool
+node toolfold.mjs mcp "toolbox.html#eval-diff"
+
+# Or expose all three tools
+node toolfold.mjs mcp toolbox.html
+```
+
+Each command starts a stdio server that waits for a client. Use these as server commands in your MCP client. To make a new toolbox, combine a previous one with additional tools via `box` or open the files in the studio and choose **Save a toolbox**. If two versions share an ID, pick one. Browser changes stay in memory until you download a fresh copy. Close and restart any clients after switching the file they use.
+
 ## Choose the right input
 
 The first declared field receives a file or a pipe. JSON, numeric and boolean inputs are parsed as JSON. Text fields preserve whitespace including a final newline. A UTF-8 BOM is stripped from files. IDs and values with leading zeroes should be strings.

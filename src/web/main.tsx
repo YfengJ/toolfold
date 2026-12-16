@@ -13,11 +13,12 @@ import {
 } from '../core/contract.ts'
 import { repairGoal } from '../core/author.ts'
 import { batchOptions, planBatch, type Entry } from '../core/batch.ts'
-import { unpack, readSource } from '../core/package.ts'
+import { unpack, readSource, readArtifact, page, matchTool, type BoxItem } from '../core/package.ts'
 import { examples } from '../catalog.ts'
 import { request, stop } from './bridge.ts'
 import { fieldChange, formArguments, fresh, type Mode, type Doc } from './model.ts'
-import { Language, IconButton, I, fileText } from './common.tsx'
+import { Language, IconButton, I, fileText, assets, save } from './common.tsx'
+import { BoxDialog, type Choice } from './toolbox.tsx'
 import { Header, Hero, Library, WorkspaceTitle, Footer } from './shell.tsx'
 import { SourceView, TestsView, ConnectView } from './detail.tsx'
 import { GuideDialog, CreateDialog, ExportDialog } from './dialogs.tsx'
@@ -25,7 +26,8 @@ import { BatchView } from './batch.tsx'
 import { PlayView } from './play.tsx'
 
 const record = document.getElementById('toolfold-data')!
-const solo = !!record.textContent
+const inBox = record.dataset.v === 'box1'
+const solo = !inBox && !!record.textContent
 const hashBits = location.hash.slice(1).split('/')
 const initialTool = hashBits.find((id) => own(examples, id)) ?? 'json-types'
 const language = hashBits.includes('zh')
@@ -35,7 +37,7 @@ const language = hashBits.includes('zh')
     : document.documentElement.lang === 'zh-CN' || navigator.language.startsWith('zh')
       ? 'zh'
       : 'en'
-type Dialog = 'help' | 'create' | 'adapt' | 'repair' | 'export' | 'skill' | null
+type Dialog = 'help' | 'create' | 'adapt' | 'repair' | 'export' | 'skill' | 'box' | null
 function App() {
   const [lang, localize] = useState<Lang>(language)
   const t = (a: string, b: string) => (lang === 'zh' ? b : a)
@@ -113,17 +115,65 @@ function App() {
     say('')
     const found = tabs.find((x) => x.key === id)
     if (found) {
-      setActive(id)
+      if (found.tested === undefined) {
+        void work(t('Loading tool…', '正在载入工具…'), async () =>
+          add(await preview(found.tool, found.key)),
+        )
+      } else setActive(id)
       return
     }
-    if (own(examples, id))
+    if (!inBox && own(examples, id))
       void work(t('Loading example…', '正在载入示例…'), async () => {
         const tool = await request({ action: 'inspect', source: examples[id] })
         add(await preview(tool, id))
       })
   }
+  async function openBox(items: BoxItem[], initial = false) {
+    const docs: Doc[] = []
+    for (const { id, source } of items) {
+      const tool = matchTool(id, await request({ action: 'inspect', source }))
+      docs.push(fresh(initial ? 'box:' + id : 'user:' + ++counter.current, tool))
+    }
+    // Register the set together only after every definition is valid.
+    // Check and run the example of each tool when first selected.
+    docs[0] = await preview(docs[0].tool, docs[0].key)
+    setTabs((all) => [...all, ...docs])
+    setActive(docs[0].key)
+    if (!initial) say(t('Toolbox opened · ', '工具箱已载入 · ') + docs.length)
+  }
+  function buildBox(choices: Choice[]) {
+    void work(
+      t('Checking toolbox…', '正在校验工具箱…'),
+      async () => {
+        const tools: Tool[] = []
+        for (const { id, source } of choices) {
+          progress(tools.length + 1 + ' / ' + choices.length + ' · ' + id)
+          try {
+            const tool = matchTool(id, await request({ action: 'inspect', source }))
+            await request({ action: 'verify', source })
+            tools.push(tool)
+          } catch (e) {
+            const p = problem(e)
+            throw new ToolError(p.code, id + ' · ' + p.en, id + ' · ' + p.zh)
+          }
+        }
+        save('toolbox.html', page(assets(), tools, lang), 'text/html;charset=utf-8')
+        setTabs((all) =>
+          all.map((d) =>
+            choices.some((x) => x.key === d.key && x.source === d.source) ? { ...d, unsaved: false } : d,
+          ),
+        )
+        dialog(null)
+        say(t('Toolbox download started · ', '工具箱下载已开始 · ') + tools.length)
+      },
+      formFail,
+    )
+  }
   async function importSource(source: string, origin: 'created' | 'opened' | 'app' = 'created') {
-    const tool = await request({ action: 'inspect', source: readSource(source) })
+    const raw =
+      origin === 'opened' ? readArtifact(source) : origin === 'app' ? source : readSource(source)
+    if (Array.isArray(raw)) return openBox(raw)
+    const tool = await request({ action: 'inspect', source: raw })
     const d = await preview(tool, 'user:' + ++counter.current, origin === 'created')
     add(d)
     dialog(null)
@@ -291,10 +341,15 @@ function App() {
     )
   }
   useEffect(() => {
-    if (solo)
+    if (solo || inBox || record.dataset.v !== '1')
       void work(t('Opening app…', '打开应用…'), async () => {
-        const source = unpack(record.textContent!, record.getAttribute('data-sha256')!)
-        await importSource(source, 'app')
+        const source = unpack(
+          record.textContent!,
+          record.getAttribute('data-sha256')!,
+          record.dataset.v ?? '',
+        )
+        if (Array.isArray(source)) await openBox(source, true)
+        else await importSource(source, 'app')
       })
     else select(initialTool)
     return () => stop()
@@ -303,7 +358,7 @@ function App() {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
   }, [lang])
   useEffect(() => {
-    if (solo || !active || !/^https?:$/.test(location.protocol)) return
+    if (solo || inBox || !active || !/^https?:$/.test(location.protocol)) return
     // Keep direct links to built-ins bookmarkable. Custom tool IDs and inputs stay out of URLs.
     const next = '#' + lang + (own(examples, active) ? '/' + active : '')
     if (location.hash !== next) history.replaceState(null, '', next)
@@ -399,7 +454,18 @@ function App() {
           open={open}
         />
         <main class="wrap">
-          {!solo && <Hero />}
+          {!solo &&
+            (inBox ? (
+              <section class="boxHero">
+                <h1>{t('Project toolbox', '项目工具箱')}</h1>
+                <span>
+                  {tabs.filter((d) => d.key.startsWith('box:')).length}{' '}
+                  {t('tools in this file', '个随附工具')}
+                </span>
+              </section>
+            ) : (
+              <Hero />
+            ))}
           <div class="layout">
             {!solo && (
               <Library
@@ -407,6 +473,8 @@ function App() {
                 tabs={tabs}
                 select={select}
                 create={() => dialog('create')}
+                inBox={inBox}
+                bundle={() => dialog('box')}
                 open={open}
               />
             )}
@@ -459,6 +527,21 @@ function App() {
             if (f) openFile(f)
           }}
         />
+        {modal === 'box' && (
+          <BoxDialog
+            tabs={tabs}
+            active={active}
+            inBox={inBox}
+            busy={busy}
+            fault={formFault}
+            close={() => {
+              if (loading.current) cancel()
+              dialog(null)
+            }}
+            stop={cancel}
+            build={buildBox}
+          />
+        )}
         {modal === 'help' && <GuideDialog close={() => dialog(null)} />}
         {(modal === 'create' || modal === 'adapt' || modal === 'repair') && (
           <CreateDialog

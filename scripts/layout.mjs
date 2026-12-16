@@ -1,7 +1,8 @@
 import { chromium } from 'playwright'
 import { AxeBuilder } from '@axe-core/playwright'
-import { pathToFileURL } from 'node:url'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { invoke } from './fixtures.mjs'
+import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
 const widths = [
   320, 360, 375, 390, 430, 480, 540, 585, 600, 640, 700, 740, 760, 768, 840, 920, 959, 960, 1024, 1180,
   1280, 1440, 1920,
@@ -79,6 +80,11 @@ async function suite(language) {
     await page.goto(app('index.html') + '#' + language)
     await ready()
     await check('studio')
+    await click('.boxTrigger')
+    await check('toolbox-picker')
+    await click('.choice details summary')
+    await check('toolbox-source')
+    await close()
     await click('.navBtn:nth-child(2)')
     await check('guide')
     await close()
@@ -133,6 +139,24 @@ async function suite(language) {
     await page.goto(app('json-types.html') + '#' + language)
     await ready()
     await check('single')
+    const boxFile = pathToFileURL(dir + '/' + language + '-kit-' + Date.now() + '.html')
+    invoke('.', [
+      'box',
+      'json-types',
+      'eval-diff',
+      'locale-slice',
+      '--lang',
+      language,
+      '--out',
+      fileURLToPath(boxFile),
+    ])
+    await page.goto(boxFile.href)
+    await ready()
+    await check('toolbox')
+    await click('.views button:nth-child(5)')
+    await click('.boxScope input')
+    await check('toolbox-mcp')
+    unlinkSync(boxFile)
   } finally {
     await context.close()
   }

@@ -59,6 +59,18 @@ node toolfold.mjs batch locale-audit ja.json fr.json en.json --file original=zh.
 npx --yes https://yfengj.github.io/toolfold/toolfold-0.1.0.tgz run json-types --example
 ```
 
+## 留一份项目工具箱
+
+一个项目经常会用到好几个小脚本。在工作台点 **保存工具箱**，勾选自制工具或示例，再点 **校验并下载**。收到的人双击 `toolbox.html` 就能切换工具。你的命令行和 AI 客户端也能读这一份文件。
+
+```sh
+node toolfold.mjs box eval-diff locale-slice json-types --lang zh --out toolbox.html
+node toolfold.mjs list toolbox.html
+node toolfold.mjs run "toolbox.html#eval-diff" --example
+```
+
+用 `node toolfold.mjs mcp toolbox.html` 接入整箱工具，或指定 `"toolbox.html#eval-diff"` 只接入其中一个。工具箱最多放 20 个不同 ID，工具清单上限为 2 MiB。可以把文件拖回工作台继续改。保存时，测试会重新运行，本次输入和输出不会写入工具箱。[更多用法](docs/cli.md#project-toolboxes)。
+
 ## 接入 AI 客户端
 
 在 **命令行与 MCP** 页签可复制适合当前工具的命令。以下示例会向所选客户端添加本地 MCP 服务。只添加你已经检查过的工具，按需选一条运行。

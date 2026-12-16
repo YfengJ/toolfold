@@ -199,18 +199,25 @@ export function ConnectView({ doc, exportApp }: { doc: Doc; exportApp: (skill?: 
     [client, set] = useState<'Codex' | 'Claude Code' | 'JSON'>('Codex'),
     [windows, select] = useState(false)
   const { spec, hash } = doc.tool
-  const name = spec.id + '.html'
+  const [shareAll, share] = useState(false)
+  const inBox = doc.key.startsWith('box:')
+  const name = inBox ? '"toolbox.html#' + spec.id + '"' : spec.id + '.html'
+  const serverFile = inBox ? 'toolbox.html' : name
+  const suffix = inBox && !shareAll ? '#' + spec.id : ''
+  const serverName = inBox && shareAll ? 'toolfold-box' : spec.id
   const command = client === 'Codex' ? 'codex mcp add ' : 'claude mcp add --transport stdio '
   const prefix = 'node toolfold.mjs '
   const runner = releaseFile('toolfold.mjs')
   const path = (s: string) => (windows ? '(Resolve-Path .\\' + s + ').Path' : '"$PWD/' + s + '"')
+  const mcpPath =
+    windows && suffix ? '(' + path(serverFile) + " + '" + suffix + "')" : path(serverFile + suffix)
   const ext = spec.inputs[Object.keys(spec.inputs)[0]].type === 'json' ? 'json' : 'txt'
   const config = JSON.stringify(
     {
       mcpServers: {
-        [spec.id]: {
+        [serverName]: {
           command: 'node',
-          args: ['/absolute/path/toolfold.mjs', 'mcp', '/absolute/path/' + name],
+          args: ['/absolute/path/toolfold.mjs', 'mcp', '/absolute/path/' + serverFile + suffix],
         },
       },
     },
@@ -244,15 +251,27 @@ export function ConnectView({ doc, exportApp }: { doc: Doc; exportApp: (skill?: 
         )}
       </p>
       <div class="downloads">
-        <button class="secondary" onClick={() => exportApp()}>
-          <I icon={Download} />
-          {name}
-        </button>
+        {inBox ? (
+          <strong class="fileLabel">toolbox.html</strong>
+        ) : (
+          <button class="secondary" onClick={() => exportApp()}>
+            <I icon={Download} />
+            {name}
+          </button>
+        )}
         <a class="secondary" download="toolfold.mjs" href={runner} target="_blank" rel="noreferrer">
           <I icon={Download} />
           toolfold.mjs
         </a>
       </div>
+      {inBox && (
+        <p class="footnote">
+          {t(
+            'These commands refer to the original toolbox. Replace toolbox.html if you renamed it.',
+            '以下命令针对原始工具箱。如果已改名，请把 toolbox.html 换成实际文件名。',
+          )}
+        </p>
+      )}
       {location.protocol === 'file:' && (
         <p class="footnote">
           {t(
@@ -302,6 +321,12 @@ export function ConnectView({ doc, exportApp }: { doc: Doc; exportApp: (skill?: 
           </label>
         )}
       </div>
+      {inBox && (
+        <label class="bool boxScope">
+          <input type="checkbox" checked={shareAll} onChange={(e) => share(e.currentTarget.checked)} />
+          {t('Expose every tool in this toolbox', '接入工具箱内的全部工具')}
+        </label>
+      )}
       <div class="pills">
         {(['Codex', 'Claude Code', 'JSON'] as const).map((x) => (
           <button aria-pressed={x === client} onClick={() => set(x)}>
@@ -318,7 +343,7 @@ export function ConnectView({ doc, exportApp }: { doc: Doc; exportApp: (skill?: 
         value={
           client === 'JSON'
             ? config
-            : command + spec.id + ' -- node ' + path('toolfold.mjs') + ' mcp ' + path(name)
+            : command + serverName + ' -- node ' + path('toolfold.mjs') + ' mcp ' + mcpPath
         }
       />
       <p class="soft">

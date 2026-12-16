@@ -25,7 +25,9 @@ The studio keeps open documents, live inputs and outputs in tab memory. It does 
 
 The authoring prompt is copied manually. Adaptation and repair prompts include tool source and may include test failures. Your AI client can send context, inputs and outputs to its provider. Review what you share. MCP transports and model clients are separate from the browser app. Avoid passing sensitive data to a model. Prefer a direct local run or a file path when appropriate.
 
-Exported apps and skills intentionally contain the source, examples, defaults and tests. Keep them fictional. Live form values and batch files are excluded from tool exports. Result files, review files and batch reports can contain real data and file names. Inspect them before sending. Source checksums are public identifiers.
+A toolbox has a checked manifest of tool IDs and sources. The browser runtime also includes ToolFold's standard examples. Only the selected tools are exposed by `mcp toolbox.html`. To expose a single tool, use `mcp "toolbox.html#tool-id"`. Review each selected source, including its metadata, before connecting a client.
+
+Exported apps, toolboxes and skills intentionally contain the source, examples, defaults and tests. Keep them fictional. Live form values and batch files are excluded from tool exports. Result files, review files and batch reports can contain real data and file names. Inspect them before sending. Source checksums are public identifiers.
 
 ## Maintainers
 

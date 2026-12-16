@@ -27,6 +27,18 @@ The [reproducible demo](docs/translation.md) changes one value in a synthetic ca
 | Codex or Claude Code | [Install the authoring skill](docs/cli.md#give-it-to-an-agent). Try “Use ToolFold to turn this recurring build report into an offline app with tests.” |
 | An existing ToolFold app | Open it locally, import it in the studio, or run it with [toolfold.mjs](https://github.com/YfengJ/toolfold/releases/latest/download/toolfold.mjs). |
 
+## A toolbox for a project
+
+Choose **Save a toolbox** in the studio. Select your own tools and examples, check the included source, then download one `toolbox.html`. Open it offline, run one tool by ID or give the same selection to an MCP client.
+
+```sh
+node toolfold.mjs box eval-diff locale-slice json-types --out toolbox.html
+node toolfold.mjs list toolbox.html
+node toolfold.mjs run "toolbox.html#eval-diff" --example
+```
+
+[Download the runner](https://github.com/YfengJ/toolfold/releases/latest/download/toolfold.mjs) for terminal use. [Learn how to connect one tool or the whole toolbox](docs/cli.md#project-toolboxes).
+
 ## Use the same HTML in a terminal
 
 Download [the runner](https://github.com/YfengJ/toolfold/releases/latest/download/toolfold.mjs) and use Node.js 22.13 or later. It includes all runtime dependencies.

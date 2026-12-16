@@ -2,7 +2,7 @@ import { gunzipSync } from 'node:zlib'
 import { examples, version } from '../catalog.ts'
 import { inspect, verify } from '../core/engine.ts'
 import { limits, need, own, readUtf8, type Lang } from '../core/contract.ts'
-import { readSource, page, type Assets } from '../core/package.ts'
+import { readArtifact, matchTool, page, type Assets, type Artifact } from '../core/package.ts'
 import { skillZip } from '../core/skill.ts'
 import { prompt, starter } from '../core/author.ts'
 import { commands, parseFlags, print, onError } from './commands.ts'
@@ -11,7 +11,8 @@ const assets = (): Assets => JSON.parse(gunzipSync(Buffer.from(__ASSETS__, 'base
 const usage = `ToolFold ${version}     github.com/YfengJ/toolfold
 Use one tool as an offline app, a CLI or a local MCP tool.
 
-  toolfold list
+  toolfold list [TOOLBOX.html]
+  toolfold box TOOL [TOOL...] [--out toolbox.html] [--lang zh]
   toolfold licenses
   toolfold init [--out tool.js]
   toolfold prompt "Describe a tool to an AI" [--lang zh]
@@ -25,7 +26,8 @@ Use one tool as an offline app, a CLI or a local MCP tool.
   toolfold batch TOOL FILE... --out NEW_DIRECTORY [--set key=value] [--file key=PATH]
   toolfold mcp TOOL [TOOL...]
 
-TOOL is a built-in ID, a .tool.js file, or exported ToolFold HTML.
+TOOL is a built-in ID, a .tool.js file, an app, or toolbox.html#tool-id.
+Use mcp toolbox.html to serve the whole selection.
 For run, pipe UTF-8 data to the first field or pass --input FILE.
 --args accepts a JSON object or @file.json. Repeat --set or --file for
 different inputs. --file reads a UTF-8 file as the value of one field.
@@ -36,7 +38,9 @@ run and batch treat files as data. Review any app before opening it.
   toolfold build json-types --out convert.html
   echo '{"id":1}' | toolfold run convert.html --set root=Item
   toolfold batch locale-audit fr.json es.json --file original=en.json --out reports
-  toolfold mcp convert.html
+  toolfold box convert.html locale-audit --out toolbox.html
+  toolfold run toolbox.html#json-types --example
+  toolfold mcp toolbox.html
 
 Source 128 KiB · inputs 2 MiB · result 3 MiB · batch 200 files / 48 MiB
 `
@@ -53,8 +57,46 @@ async function main(args: string[]) {
   }
 
   const { read, save, execute } = await commands()
-  const sourceOf = (path: string) =>
-    own(examples, path) ? examples[path] : readSource(readUtf8(read(path, limits.html)))
+  function load(name: string): Artifact {
+    if (own(examples, name)) return examples[name]
+    const ref = /^([\s\S]+\.html)#([a-z][a-z0-9_-]{0,47})$/.exec(name)
+    const data = readArtifact(readUtf8(read(ref?.[1] ?? name, limits.html)))
+    if (!ref) return data
+    need(Array.isArray(data), 'Select an ID only on a toolbox HTML file.')
+    const item = data.find(({ id }) => id === ref[2])
+    need(item, 'Unknown tool ' + ref[2] + '. Available IDs: ' + data.map((t) => t.id).join(', '))
+    return [item]
+  }
+  function selected(name: string) {
+    const data = load(name)
+    if (typeof data === 'string') return { source: data, id: undefined }
+    need(
+      data.length === 1,
+      'Choose a tool with ' +
+        name +
+        '#' +
+        data[0].id +
+        '. Available IDs: ' +
+        data.map((t) => t.id).join(', '),
+    )
+    return data[0]
+  }
+  async function resolveTools(names: string[], max: number) {
+    need(names.length <= max, 'Use up to ' + max + ' tools.')
+    const tools = []
+    for (const name of names) {
+      const data = load(name)
+      if (typeof data === 'string') {
+        need(tools.length < max, 'Use up to ' + max + ' tools.')
+        tools.push(await inspect(data))
+      } else {
+        need(tools.length + data.length <= max, 'Use up to ' + max + ' tools.')
+        for (const { id, source } of data) tools.push(matchTool(id, await inspect(source)))
+      }
+    }
+    need(new Set(tools.map((t) => t.spec.id)).size === tools.length, 'Provide distinct tool IDs.')
+    return tools
+  }
 
   const parsed = parseFlags(command, rest)
   const { opt, position } = parsed
@@ -68,9 +110,15 @@ async function main(args: string[]) {
     case 'licenses':
       output(assets().notices)
       return
-    case 'list':
-      console.log(Object.keys(examples).sort().join('\n'))
+    case 'list': {
+      if (!path) console.log(Object.keys(examples).sort().join('\n'))
+      else {
+        const box = load(path)
+        need(Array.isArray(box), 'Provide a toolbox HTML file or omit the path to list built-ins.')
+        console.log(box.map(({ id }) => id).join('\n'))
+      }
       return
+    }
     case 'prompt':
       console.log(prompt(position.join(' '), lang))
       return
@@ -78,7 +126,7 @@ async function main(args: string[]) {
       output(starter)
       return
     case 'source':
-      output(sourceOf(path))
+      output(selected(path).source)
       return
     case 'studio': {
       const out = opt.out || 'toolfold.html'
@@ -86,16 +134,28 @@ async function main(args: string[]) {
       print({ file: out })
       return
     }
+    case 'box': {
+      const tools = await resolveTools(position, limits.toolbox)
+      for (const t of tools) await verify(t)
+      const out = opt.out ?? 'toolbox.html'
+      const html = page(assets(), tools, lang)
+      save(out, html)
+      print({
+        file: out,
+        bytes: Buffer.byteLength(html),
+        tools: tools.map((t) => ({ id: t.spec.id, sourceSha256: t.hash, tests: t.spec.tests.length })),
+      })
+      return
+    }
     case 'mcp': {
-      need(position.length <= 40, 'Use up to 40 tools in one server.')
       const { serve } = await import('./server.ts')
-      const tools = []
-      for (const p of position) tools.push(await inspect(sourceOf(p)))
-      serve(tools, version)
+      serve(await resolveTools(position, 40), version)
       return
     }
   }
-  const tool = await inspect(sourceOf(path))
+  const { source, id } = selected(path)
+  const tool = await inspect(source)
+  if (id) matchTool(id, tool)
 
   const { spec } = tool
   if (command === 'skill') {

@@ -29,6 +29,7 @@ const flags: Record<string, string[]> = {
   source: ['out'],
   test: ['json'],
   build: ['lang', 'out'],
+  box: ['lang', 'out'],
   skill: ['lang', 'out'],
   studio: ['lang', 'out'],
   run: ['example', 'json', 'set', 'file', 'input', 'args', 'out'],
@@ -66,10 +67,11 @@ export function parseFlags(command: string, args: string[]) {
     }
   }
   need(opt.lang === undefined || ['en', 'zh'].includes(opt.lang), 'Use --lang en or --lang zh.')
-  if (['list', 'licenses', 'init', 'studio'].includes(command))
+  if (command === 'list') need(position.length <= 1, 'Supply at most one toolbox file.')
+  else if (['licenses', 'init', 'studio'].includes(command))
     need(!position.length, 'Unexpected argument after ' + command + '.')
   else if (command === 'batch') need(position.length > 1, 'Supply a tool and input files.')
-  else if (command === 'mcp' || command === 'prompt')
+  else if (command === 'mcp' || command === 'box' || command === 'prompt')
     need(position.length, 'Missing argument after ' + command + '.')
   else need(position.length === 1, 'Supply exactly one tool. See --help.')
   return { opt, settings, position }

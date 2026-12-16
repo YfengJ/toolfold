@@ -38,6 +38,8 @@ export const limits = {
   output: 3 * 1024 * 1024,
   html: 8 * 1024 * 1024,
   tests: 24,
+  toolbox: 20,
+  manifest: 2 * 1024 * 1024,
   time: 1800,
   heap: 64 * 1024 * 1024,
   batch: 200,

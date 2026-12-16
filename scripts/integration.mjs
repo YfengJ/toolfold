@@ -31,7 +31,13 @@ async function checkClient(modern) {
   const client = new Client({ name: 'toolfold-check', version: '1.0' })
   const t = new StdioClientTransport({
     command: process.execPath,
-    args: [path('runner.mjs'), 'mcp', path('offline app.html'), path('word-count.html'), 'locale-audit'],
+    args: [
+      path('runner.mjs'),
+      'mcp',
+      ...(modern
+        ? [path('project kit.html'), 'locale-audit']
+        : [path('offline app.html'), path('project kit.html') + '#word-count', 'locale-audit']),
+    ],
     stderr: 'inherit',
   })
   try {
@@ -64,7 +70,11 @@ async function checkClient(modern) {
       extra: [],
       placeholders: [],
     })
-    console.log('MCP client SDK', modern ? '2' : '1', '· HTML and built-ins · schema, results, recovery')
+    console.log(
+      'MCP client SDK',
+      modern ? '2' : '1',
+      '· toolbox, HTML and built-ins · schema, results, recovery',
+    )
   } finally {
     await client.close()
   }
@@ -105,6 +115,31 @@ try {
   write('corrupt.html', read('word-count.html').replace(built.sourceSha256, '0'.repeat(64)))
   bad(['source', 'corrupt.html'], /checksum/)
   bad(['mcp', 'json-types', 'json-types'], /distinct/)
+  const kit = 'project kit.html'
+  const box = json('box', 'json-types', 'word-count.html', '--out', kit)
+  assert.deepEqual(
+    box.tools.map((x) => x.id),
+    ['json-types', 'word-count'],
+  )
+  assert.ok(box.bytes < 1.1 * readFileSync('dist/json-types.html').length)
+  assert.equal(call('list', kit), 'json-types\nword-count\n')
+  assert.equal(call('source', kit + '#word-count'), start)
+  assert.deepEqual(json('run', kit + '#word-count', '--example'), { words: 4 })
+  assert.equal(call('run', kit + '#json-types', '--example'), call('run', 'json-types', '--example'))
+  bad(['run', kit, '--example'], /Choose a tool/)
+  bad(['inspect', kit + '#missing'], /Unknown tool/)
+  bad(['box', kit, 'word-count.html'], /distinct/)
+  bad(['box', 'wrong.tool.js', '--out', 'bad-box.html'], /Failed tests/, 2)
+  assert.equal(existsSync(path('bad-box.html')), false)
+  bad(['mcp', kit, 'word-count.html'], /distinct/)
+  bad(['box', ...Array(21).fill('word-count.html')], /20 tools/)
+  call('box', kit, 'locale-audit')
+  assert.equal(call('list', 'toolbox.html'), 'json-types\nword-count\nlocale-audit\n')
+  assert.equal(
+    json('skill', kit + '#word-count', '--out', 'from-kit.zip').sourceSha256,
+    built.sourceSha256,
+  )
+  console.log('Toolbox · mixed sources, listing, selected runs, reuse, collisions, test and size gates')
   bad(['run', 'json-types', '--example', '--args', '{}'], /Choose one/)
   bad(['run', 'json-types', '--file', 'abc=unknown'], /Valid fields/)
   bad(['run', 'json-types', '--example', '--set', 'root=A', '--set', 'root=B'], /Repeated/)

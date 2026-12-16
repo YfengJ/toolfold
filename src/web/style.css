@@ -2198,3 +2198,152 @@ dialog::backdrop {
 .fieldReview:hover {
   background: #e3e9ff;
 }
+.boxHero,
+.boxStatus,
+.boxCounter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.boxHero {
+  margin: 26px 0 22px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.boxHero h1 {
+  font-size: clamp(23px, 2.4vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.boxHero span {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 8px;
+}
+.quiet.boxTrigger {
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 10px;
+  min-height: 40px;
+  border-radius: 9px;
+  font-size: 13px;
+  color: #1f3dd7;
+  margin: 14px 0 0;
+}
+.quiet.boxTrigger:hover {
+  background: #eef2ff;
+  border-color: #a9b9ff;
+}
+.boxTrigger + .sideEnd .sideOpen {
+  margin-top: 8px;
+}
+.boxLead {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.boxChoices {
+  display: grid;
+  gap: 6px;
+  max-height: min(41vh, 400px);
+  overflow: auto;
+  padding: 4px;
+  overscroll-behavior: contain;
+}
+.choice {
+  min-width: 0;
+  position: relative;
+  border-radius: 10px;
+  background: white;
+  border: 1px solid var(--line);
+}
+.choice.picked {
+  background: #f2f5ff;
+  border-color: #9eaeff;
+}
+.choice label {
+  display: flex;
+  gap: 10px;
+  min-height: 62px;
+  align-items: center;
+  padding: 9px 88px 9px 12px;
+  cursor: pointer;
+}
+.choice input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+.choiceTitle {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.choiceTitle strong {
+  font-size: 13px;
+}
+.choiceTitle small {
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+.choice details summary {
+  position: absolute;
+  right: 9px;
+  top: 16px;
+  color: #2441c6;
+  font-size: 12px;
+  padding: 6px;
+  cursor: pointer;
+}
+.choice details pre {
+  margin: 2px 9px 9px;
+  max-height: 210px;
+}
+.boxStatus,
+.boxCounter {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 959px) {
+  .layout aside {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .quiet.boxTrigger {
+    margin: 0;
+    width: 39px;
+    padding: 5px;
+    min-height: 38px;
+  }
+  .boxTrigger span {
+    display: none;
+  }
+  .boxHero {
+    margin: 14px 0;
+    gap: 9px;
+  }
+}
+@media (max-width: 530px) {
+  .choice .tile {
+    display: none;
+  }
+  .choice label {
+    padding-left: 8px;
+    padding-right: 72px;
+    gap: 8px;
+  }
+  .choiceTitle small {
+    font-size: 10px;
+  }
+  .choice details summary {
+    right: 4px;
+    font-size: 11px;
+  }
+  .boxChoices {
+    max-height: 40vh;
+  }
+}
