@@ -1,0 +1,40 @@
+{
+  "name": "toolfold",
+  "version": "0.1.0",
+  "description": "Write one portable JavaScript tool. Run it as an offline browser app, a CLI or a local MCP tool.",
+  "license": "MIT",
+  "repository": "github:YfengJ/toolfold",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "bundle": "node --experimental-strip-types scripts/build.mjs",
+    "build": "npm run check && npm run bundle",
+    "format": "prettier --write src tests examples scripts package.json tsconfig.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@jitl/quickjs-singlefile-mjs-release-sync": "0.32.0",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@noble/hashes": "2.5.0",
+    "fflate": "0.8.4",
+    "lucide": "1.93.0",
+    "preact": "11.3.0",
+    "quickjs-emscripten-core": "0.32.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "prettier": "3.10.3",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,83 @@
+import { build } from 'esbuild'
+import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
+import { page } from '../src/core/package.ts'
+import { inspect, verify } from '../src/core/engine.ts'
+const read = (file) => readFileSync(file, 'utf8').replace(/\r\n?/g, '\n')
+const pkg = JSON.parse(read('package.json'))
+const version = pkg.version
+mkdirSync('dist', { recursive: true })
+const out = (name, data) => writeFileSync('dist/' + name, data)
+const bundle = async (entry, options = {}) => {
+  const { outputFiles } = await build({
+    entryPoints: [entry],
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    target: ['es2022'],
+    platform: 'browser',
+    external: ['module'],
+    legalComments: 'none',
+    write: false,
+    charset: 'utf8',
+    ...options,
+  })
+  return outputFiles[0].text
+}
+const examples = Object.fromEntries(
+  readdirSync('examples')
+    .sort()
+    .filter((p) => p.endsWith('.tool.js'))
+    .map((file) => [file.slice(0, -8), read('examples/' + file)]),
+)
+const base = { __VERSION__: JSON.stringify(version), __EXAMPLES__: JSON.stringify(examples) }
+const worker = await bundle('src/web/worker.ts', {
+  format: 'iife',
+  define: { 'import.meta.url': 'self.location.href', 'globalThis.process': 'undefined' },
+})
+const runtime = await bundle('src/web/main.tsx', {
+  define: { ...base, __WORKER__: JSON.stringify(worker) },
+})
+const css = await bundle('src/web/style.css', { loader: { '.woff': 'dataurl', '.woff2': 'dataurl' } })
+const logo = readFileSync('src/web/logo.svg').toString('base64')
+let notices = read('LICENSE')
+for (const name of [
+  ...Object.keys(pkg.dependencies),
+  '@modelcontextprotocol/core',
+  '@opentelemetry/api',
+  'zod',
+].sort()) {
+  const root = 'node_modules/' + name + '/'
+  notices +=
+    '\n\n' + name + ' ' + JSON.parse(read(root + 'package.json')).version + '\n' + read(root + 'LICENSE')
+}
+const assets = { runtime, css, logo, notices }
+out('licenses.txt', notices)
+out('index.html', page(assets))
+out('toolfold.html', page(assets))
+out('logo.svg', read('src/web/logo.svg'))
+const packed = gzipSync(JSON.stringify(assets), { level: 9 }).toString('base64')
+const cli = await bundle('src/cli/entry.ts', {
+  platform: 'node',
+  target: 'node22',
+  external: [],
+  banner: {
+    js: '#!/usr/bin/env node\nimport {createRequire as __tfRequire} from "node:module";const require=__tfRequire(import.meta.url);',
+  },
+  define: { ...base, __ASSETS__: JSON.stringify(packed) },
+})
+out('toolfold.mjs', cli)
+for (const [id, source] of Object.entries(examples)) {
+  const tool = await inspect(source)
+  if (tool.spec.id !== id) throw Error('Rename the tool file ' + id)
+  const { results } = await verify(tool)
+  out(id + '.html', page(assets, tool))
+  console.log(id, results.length, 'checks')
+}
+console.log(
+  'Browser',
+  Math.ceil(Buffer.byteLength(page(assets)) / 1024),
+  'KiB. CLI',
+  Math.ceil(Buffer.byteLength(cli) / 1024),
+  'KiB.',
+)
