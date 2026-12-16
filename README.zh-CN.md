@@ -63,6 +63,8 @@ npx --yes https://yfengj.github.io/toolfold/toolfold-0.1.0.tgz run json-types --
 
 ## 留一份项目工具箱
 
+[试用开发工具箱](https://yfengj.github.io/toolfold/toolbox.html#zh) · [下载这份工具箱](https://github.com/YfengJ/toolfold/releases/latest/download/toolbox.html)
+
 一个项目经常会用到好几个小脚本。在工作台点 **保存工具箱**，勾选自制工具或示例，再点 **校验并下载**。收到的人双击 `toolbox.html` 就能切换工具。你的命令行和 AI 客户端也能读这一份文件。
 
 ```sh
@@ -88,7 +90,7 @@ claude mcp add --transport stdio toolfold -- node "$PWD/toolfold.mjs" mcp "$PWD/
 
 | 在线试用 | 适用场景 |
 | --- | --- |
-| [比较 AI 评测](https://yfengj.github.io/toolfold/#zh/eval-diff) | 按用例 ID 对比两次已有评分，找出总通过率没变时被掩盖的进步与退步，比较耗时和用量。 |
+| [比较 AI 评测](https://yfengj.github.io/toolfold/#zh/eval-diff) | 拖入两份 JSON 或 JSONL，按用例 ID 对比两次已有评分，找出总通过率没变时被掩盖的进步与退步，比较耗时和用量。 |
 | [按模块交接翻译](https://yfengj.github.io/toolfold/#zh/locale-slice) | 给译者一份小稿，逐条校对，回填时识别版本冲突。 |
 | [JSON 转 TypeScript](https://yfengj.github.io/toolfold/#zh/json-types) | 从多条响应样本推断可选字段、混合数组和空值。 |
 | [翻译文件校对](https://yfengj.github.io/toolfold/#zh/locale-audit) | 比较两份语言文件的键和简单占位符。 |

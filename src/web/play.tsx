@@ -9,7 +9,7 @@ import {
   Check,
   WrapText,
 } from 'lucide'
-import { bytes, display, parse, primary, problem, type Field } from '../core/contract.ts'
+import { bytes, convert, display, primary, problem, type Field } from '../core/contract.ts'
 import { I, CopyAction, IconButton, fileText, save, sizeLabel, useLang, useT } from './common.tsx'
 import { ReviewAction } from './review.tsx'
 import { ResultView } from './results.tsx'
@@ -159,7 +159,7 @@ export function Fields({
   }
   function format(k: string) {
     try {
-      set(k, display(parse(values[k], k)))
+      set(k, display(convert(spec.inputs[k], values[k], k)))
     } catch (e) {
       patch({ error: problem(e)[lang] })
     }
@@ -266,7 +266,9 @@ export function Fields({
             {f.editor && review && (
               <ReviewAction raw={v} editor={f.editor} inline apply={(text) => review(k, text)} />
             )}
-            {f.description && <small>{f.description}</small>}
+            {(f.description || (lang === 'zh' && f.descriptionZh)) && (
+              <small>{lang === 'zh' ? (f.descriptionZh ?? f.description) : f.description}</small>
+            )}
           </div>
         )
       })}

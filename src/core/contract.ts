@@ -8,10 +8,12 @@ export type Kind = 'json' | 'text' | 'string' | 'number' | 'select' | 'boolean'
 export type RowEditor = { rows: string; field: string }
 export type Field = {
   editor?: RowEditor
+  jsonLines?: boolean
   type: Kind
   label: string
   labelZh?: string
   description?: string
+  descriptionZh?: string
   default?: Json
   options?: string[]
   min?: number
@@ -149,7 +151,7 @@ export function validateValue(k: string, field: Field, v: Json) {
       valid = typeof v === 'string'
       break
     case 'json':
-      valid = true
+      valid = !field.jsonLines || (Array.isArray(v) && v.every(obj))
       break
     case 'boolean':
       valid = typeof v === 'boolean'
@@ -166,8 +168,9 @@ export function validateValue(k: string, field: Field, v: Json) {
         v <= (field.max ?? Infinity)
       break
   }
-  const expected =
-    field.type === 'select'
+  const expected = field.jsonLines
+    ? 'array of objects'
+    : field.type === 'select'
       ? field.options!.join(' | ')
       : field.type === 'number'
         ? (field.integer ? 'integer' : 'number') +
@@ -245,12 +248,19 @@ export function checkSpec(value: unknown): Spec {
         'label',
         'labelZh',
         'description',
+        'descriptionZh',
         'default',
-        ...(f.type === 'json' ? ['editor'] : []),
+        ...(f.type === 'json' ? ['editor', 'jsonLines'] : []),
         ...(f.type === 'select' ? ['options'] : f.type === 'number' ? ['min', 'max', 'integer'] : []),
       ],
       k,
     )
+    if (own(f, 'jsonLines'))
+      need(
+        typeof f.jsonLines === 'boolean' && (!f.jsonLines || !f.editor),
+        'Use a boolean jsonLines on a JSON field without an editor.',
+        'jsonLines 仅适用于未设置 editor 的 JSON 字段，值为布尔类型。',
+      )
     if (own(f, 'editor')) {
       const hint = f.editor
       need(obj(hint), 'Use an editor object for ' + k + '.')
@@ -269,7 +279,8 @@ export function checkSpec(value: unknown): Spec {
     need(
       label(f.label, 96) &&
         (!own(f, 'labelZh') || label(f.labelZh, 96)) &&
-        (!own(f, 'description') || label(f.description, 500)),
+        (!own(f, 'description') || label(f.description, 500)) &&
+        (!own(f, 'descriptionZh') || label(f.descriptionZh, 500)),
       'Invalid input label or description for ' + k + '.',
     )
     if (f.type === 'select') {
@@ -368,6 +379,40 @@ export function primary(spec: Spec) {
   return Object.keys(spec.inputs)[0]
 }
 export function convert(field: Field, text: string, key: string): Json {
+  if (field.jsonLines) {
+    need(bytes(text) <= limits.input, 'Input exceeds 2 MiB.', '输入超过 2 MiB。', 'LIMIT')
+    const s = text.replace(/^\uFEFF/, '')
+    if (s.trimStart().startsWith('[')) return parse(s, key)
+    // A formatted single object may span several lines.
+    try {
+      const value: Json = JSON.parse(s)
+      if (obj(value)) return [value]
+    } catch {
+      /* Identify the first malformed JSONL record below. */
+    }
+    const rows: Json[] = []
+    for (const [index, line] of s.split(/\r\n|\n|\r/).entries()) {
+      if (!line.trim()) continue
+      let row: Json
+      try {
+        row = JSON.parse(line)
+      } catch {
+        throw new ToolError(
+          'INVALID_JSON',
+          key + ': invalid JSONL on line ' + (index + 1) + '.',
+          key + ' 第 ' + (index + 1) + ' 行的 JSONL 格式有误。',
+        )
+      }
+      need(
+        obj(row),
+        key + ': expected an object on line ' + (index + 1) + '.',
+        key + ' 第 ' + (index + 1) + ' 行应为对象。',
+        'BAD_INPUT',
+      )
+      rows.push(row)
+    }
+    return rows
+  }
   if (field.type === 'json' || field.type === 'boolean' || field.type === 'number')
     return parse(text, key)
   return text

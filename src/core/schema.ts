@@ -3,7 +3,11 @@ function property(field: Field) {
   const { type, label, description, options, min, max, integer } = field
   const value: Record<string, unknown> = { title: label }
   if (description) value.description = description
-  if (type === 'json')
+  if (field.jsonLines) {
+    value.type = 'array'
+    value.items = { type: 'object', additionalProperties: true }
+    value.description = description ?? 'A JSON array of records.'
+  } else if (type === 'json')
     value.description =
       description ?? 'A JSON value, such as an object or an array. Pass the value directly.'
   else if (type === 'number') value.type = integer ? 'integer' : 'number'

@@ -27,9 +27,11 @@ The [reproducible demo](docs/translation.md) changes one value in a synthetic ca
 | Codex or Claude Code | [Install the authoring skill](docs/cli.md#give-it-to-an-agent). Try “Use ToolFold to turn this recurring build report into an offline app with tests.” |
 | An existing ToolFold app | Open it locally, import it in the studio, or run it with [toolfold.mjs](https://github.com/YfengJ/toolfold/releases/latest/download/toolfold.mjs). |
 
-Try the [evaluation comparison](https://yfengj.github.io/toolfold/#en/eval-diff) for a case where the pass count holds steady while different tasks fail. The [log viewer](https://yfengj.github.io/toolfold/#en/jsonl-query) turns JSONL into a searchable table. [Give your own tools a report or table](docs/authoring.md#give-a-person-a-readable-result) while keeping the full JSON for scripts.
+Drag two JSON arrays or JSONL files into the [evaluation comparison](https://yfengj.github.io/toolfold/#en/eval-diff) to spot cases that regressed even when the total pass count looks unchanged. The [log viewer](https://yfengj.github.io/toolfold/#en/jsonl-query) turns JSONL into a searchable table. [Give your own tools a report or table](docs/authoring.md#give-a-person-a-readable-result) while keeping the full JSON for scripts.
 
 ## A toolbox for a project
+
+[Try the developer toolbox](https://yfengj.github.io/toolfold/toolbox.html#en) or [download it](https://github.com/YfengJ/toolfold/releases/latest/download/toolbox.html). It includes the evaluation report, JSONL table, TypeScript generator, two translation tools and release notes.
 
 Choose **Save a toolbox** in the studio. Select your own tools and examples, check the included source, then download one `toolbox.html`. Open it offline, run one tool by ID or give the same selection to an MCP client.
 

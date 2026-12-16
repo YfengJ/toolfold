@@ -234,7 +234,7 @@ for (const [name, engine] of Object.entries(engines)) {
     assert.equal(await output(), exportedReport)
     await press('Report')
     await field('New run').fill(
-      JSON.stringify(Array.from({ length: 50 }, (_, id) => ({ id, pass: false }))),
+      Array.from({ length: 50 }, (_, id) => JSON.stringify({ id, pass: false })).join('\n'),
     )
     await field('Baseline').fill(
       JSON.stringify(Array.from({ length: 50 }, (_, id) => ({ id, pass: true }))),

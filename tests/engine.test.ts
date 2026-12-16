@@ -159,3 +159,21 @@ test('batch keeps the reference locale fixed and preserves file identity on erro
   assert.throws(() => planBatch(Array(201).fill(1)))
   assert.throws(() => planBatch([limits.total, 1]))
 })
+test('opt-in JSON Lines normalizes pasted and file records, with precise line errors', async () => {
+  const { convert } = await import('../src/core/contract.ts')
+  const t = await inspect(readFileSync('examples/eval-diff.tool.js', 'utf-8'))
+  const field = t.spec.inputs.baseline
+  const rows = [
+    { id: '甲', pass: true },
+    { id: 'match', pass: false },
+  ]
+  const raw = rows.map((row) => JSON.stringify(row)).join('\r\n\n')
+  assert.deepEqual(convert(field, '\uFEFF' + raw + '\n', 'base'), rows)
+  assert.deepEqual(convert(field, JSON.stringify(rows, null, 2), 'base'), rows)
+  assert.deepEqual(convert(field, JSON.stringify(rows[0], null, 2), 'base'), rows.slice(0, 1))
+  assert.throws(() => convert(field, raw + '\nnot-a-record', 'base'), /line 4/)
+  assert.throws(() => convert(field, '{}\n\ntrue', 'base'), /line 3/)
+  assert.throws(() => convert({ ...field, jsonLines: false }, raw, 'base'), /invalid JSON/)
+  assert.throws(() => argumentsFor(t.spec, { baseline: [false], candidate: rows }), /array of objects/)
+  assert.equal(schemas(t.spec).inputSchema.properties.baseline.type, 'array')
+})

@@ -88,13 +88,30 @@ out(
   ),
 )
 if (existsSync('docs/social.png')) out('social.png', readFileSync('docs/social.png'))
+const built = new Map()
 for (const [id, source] of Object.entries(examples)) {
   const tool = await inspect(source)
   if (tool.spec.id !== id) throw Error('Rename the tool file ' + id)
   const { results } = await verify(tool)
   out(id + '.html', page(assets, tool))
+  built.set(id, tool)
   console.log(id, results.length, 'checks')
 }
+const selection = [
+  'eval-diff',
+  'jsonl-query',
+  'json-types',
+  'locale-slice',
+  'locale-audit',
+  'release-notes',
+]
+out(
+  'toolbox.html',
+  page(
+    assets,
+    selection.map((id) => built.get(id)),
+  ),
+)
 console.log(
   'Browser',
   Math.ceil(Buffer.byteLength(page(assets)) / 1024),

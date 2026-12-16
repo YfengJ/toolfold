@@ -3,21 +3,24 @@ tool({
   title: 'Compare AI evaluations',
   titleZh: '比较两轮 AI 评测',
   description:
-    'Match two JSON arrays by id. Each row needs a boolean pass. Add ms and tokens to compare latency and usage on paired cases.',
-  descriptionZh:
-    '按 id 匹配两份 JSON 数组。每条用例需提供布尔值 pass，可选填 ms 和 tokens 来比较耗时与用量。',
+    'Match two runs by id. Each row needs a boolean pass. Add ms and tokens to compare latency and usage on paired cases.',
+  descriptionZh: '按 id 匹配两轮结果。每条用例需提供布尔值 pass，可选填 ms 和 tokens 来比较耗时与用量。',
   inputs: {
     candidate: {
       type: 'json',
       label: 'New run',
       labelZh: '新版结果',
-      description: 'Array of { id, pass, ms?, tokens? }',
+      jsonLines: true,
+      description: 'JSON array or JSONL · { id, pass, ms?, tokens? }',
+      descriptionZh: 'JSON 数组或 JSONL · { id, pass, ms?, tokens? }',
     },
     baseline: {
       type: 'json',
       label: 'Baseline',
       labelZh: '基准结果',
-      description: 'Array of { id, pass, ms?, tokens? }',
+      jsonLines: true,
+      description: 'JSON array or JSONL · { id, pass, ms?, tokens? }',
+      descriptionZh: 'JSON 数组或 JSONL · { id, pass, ms?, tokens? }',
     },
   },
   output: {

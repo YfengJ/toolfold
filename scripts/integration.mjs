@@ -34,6 +34,7 @@ async function checkClient(modern) {
     args: [
       path('runner.mjs'),
       'mcp',
+      resolve('dist/toolbox.html') + '#eval-diff',
       ...(modern
         ? [path('project kit.html'), 'locale-audit']
         : [path('offline app.html'), path('project kit.html') + '#word-count', 'locale-audit']),
@@ -44,10 +45,16 @@ async function checkClient(modern) {
     await client.connect(t)
     const listing = await client.listTools()
     assert.deepEqual(listing.tools.map((t) => t.name).sort(), [
+      'eval-diff',
       'json-types',
       'locale-audit',
       'word-count',
     ])
+    const score = await client.callTool({
+      name: 'eval-diff',
+      arguments: { baseline: [{ id: 'one', pass: true }], candidate: [{ id: 'one', pass: false }] },
+    })
+    assert.deepEqual(score.structuredContent.result.regressed, ['one'])
     const first = listing.tools.find((t) => t.name === 'json-types')
     assert.deepEqual(first.inputSchema.required, ['data'])
     assert.equal(first.annotations.readOnlyHint, true)
@@ -214,6 +221,18 @@ try {
     extra: [],
     placeholders: [],
   })
+  const developerBox = resolve('dist/toolbox.html')
+  assert.equal(call('list', developerBox).trim().split('\n').length, 6)
+  write('old.jsonl', '{"id":"A","pass":true}\n{"id":"B","pass":false}\n')
+  write('new.jsonl', '{"id":"B","pass":true}\n{"id":"A","pass":false}\n')
+  const toolRef = developerBox + '#eval-diff'
+  const compared = json('run', toolRef, '--input', 'new.jsonl', '--file', 'baseline=old.jsonl')
+  assert.deepEqual(compared.regressed, ['A'])
+  assert.deepEqual(compared.improved, ['B'])
+  const stats = json('batch', toolRef, 'new.jsonl', '--file', 'baseline=old.jsonl', '--out', 'scores')
+  assert.equal(stats.success, 1)
+  const detail = JSON.parse(read('scores/toolfold-report.json'))
+  assert.deepEqual(JSON.parse(read('scores/' + detail.files[0].file)), compared)
   console.log('Batch · 200 files with identical names, 199 verified results and one invalid input')
 
   const skill = json('skill', app, '--out', 'typed.zip')

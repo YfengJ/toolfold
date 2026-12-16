@@ -76,8 +76,10 @@ Raw output is the returned text or indented JSON. `run --json` emits a `{"result
 
 ```sh
 node toolfold.mjs batch locale-audit fr.json es.json ja.json --file original=en.json --out reports
-node toolfold.mjs batch eval-diff trial-a.json trial-b.json --file baseline=previous.json --out comparisons
+node toolfold.mjs batch eval-diff trial-a.jsonl trial-b.jsonl --file baseline=previous.jsonl --out comparisons
 ```
+
+For the evaluation example, each nonblank line in a file is one JSON object, such as `{"id":"format","pass":true,"ms":520,"tokens":73}`. You can also use an array of these objects. Include the same IDs in your baseline for a paired comparison.
 
 Each file replaces only the first field. Other fields remain fixed. The output directory must be new. Output names have a numeric prefix so equal basenames survive. Open `toolfold-report.json` for file names, sizes, failed entries and the tool source hash. The report can contain file names and errors, so review it before sharing.
 

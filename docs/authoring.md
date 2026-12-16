@@ -97,6 +97,10 @@ The first input receives piped data or one file per batch item. Use the remainin
 | `number` | A finite number. Optional `min`, `max` and `integer: true` for safe integers |
 | `select` | A string chosen from 1–80 unique string `options` |
 
+### Accept JSON Lines
+
+Set `jsonLines: true` on a `json` field to read an array of records, a single object or one object per nonblank line from a file, stdin or the browser. Invalid lines report the original line number for JSONL input. The field value inside `run` is an array of objects. Examples, tests, defaults, `--args` values and MCP arguments use that array directly. This option is separate from the row editor. See [the evaluation tool](../examples/eval-diff.tool.js).
+
 ### Give a person a readable result
 
 For a JSON output, set `view: 'report'` to show an object of metrics and grouped lists, or `view: 'table'` for an array of records. The **JSON** button always shows the underlying result. Sorting and filtering only affect the visible view. The copy and download buttons, batch results, terminal, tests and agent clients use the complete result.
