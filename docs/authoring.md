@@ -25,7 +25,7 @@ tool({
     rows: { type: 'json', label: 'Build records' },
     minimum: { type: 'number', label: 'Minimum ms', min: 0, default: 0 }
   },
-  output: { type: 'json', filename: 'slow-builds.json' },
+  output: { type: 'json', filename: 'slow-builds.json', view: 'report' },
   example: {
     rows: [{ project: 'docs', ms: 400 }, { project: 'docs', ms: 530 }]
   },
@@ -96,6 +96,37 @@ The first input receives piped data or one file per batch item. Use the remainin
 | `boolean` | A checkbox storing `true` or `false` |
 | `number` | A finite number. Optional `min`, `max` and `integer: true` for safe integers |
 | `select` | A string chosen from 1–80 unique string `options` |
+
+### Give a person a readable result
+
+For a JSON output, set `view: 'report'` to show an object of metrics and grouped lists, or `view: 'table'` for an array of records. The **JSON** button always shows the underlying result. Sorting and filtering only affect the visible view. The copy and download buttons, batch results, terminal, tests and agent clients use the complete result.
+
+```js
+output: {
+  type: 'json',
+  filename: 'review.json',
+  view: 'report',
+  fields: {
+    duration: { label: 'Mean latency (ms)', labelZh: '平均耗时 (ms)' },
+    regressed: { label: 'Regressed', labelZh: '退步', tone: 'negative' }
+  }
+}
+```
+
+A matching return value could look like this.
+
+```json
+{
+  "duration": { "before": 705, "after": 490, "pairs": 3, "delta": -215 },
+  "regressed": ["format-json"]
+}
+```
+
+- **Report** accepts up to 40 top-level fields. Use primitive values for metrics, arrays for groups, and numeric `before` and `after` for comparisons. A comparison may include numeric `delta` and a nonnegative integer `pairs`. Each pair of nonnegative bars scales to its own larger value. The view displays the numbers returned by your function. Each group supports up to 10,000 entries. Larger reports can be browsed in pages of 30 entries and filtered by content.
+- **Table** accepts up to 5,000 object rows and 24 columns. It expands nested objects by one level. Click a column heading for ascending, descending, then original order. Search the row values and page through 20 matches at a time.
+- **Labels** are optional. `fields` maps top-level keys to labels. Use `labelZh` for a second language. An optional `tone` of `positive` or `negative` colors a group label in reports. Missing labels use the original keys. Unsupported data shapes fall back to the full JSON view.
+
+Try the [AI evaluation report](https://yfengj.github.io/toolfold/#en/eval-diff) or the [JSONL table](https://yfengj.github.io/toolfold/#en/jsonl-query).
 
 ### Ask a person to review rows
 

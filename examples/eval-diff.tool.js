@@ -20,7 +20,22 @@ tool({
       description: 'Array of { id, pass, ms?, tokens? }',
     },
   },
-  output: { type: 'json', filename: 'comparison.json' },
+  output: {
+    type: 'json',
+    filename: 'comparison.json',
+    view: 'report',
+    fields: {
+      compared: { label: 'Paired cases', labelZh: '匹配用例' },
+      passed: { label: 'Passed', labelZh: '通过数' },
+      meanMs: { label: 'Mean latency (ms)', labelZh: '平均耗时 (ms)' },
+      meanTokens: { label: 'Mean tokens', labelZh: '平均 Token 数' },
+      regressed: { label: 'Regressed', labelZh: '退步', tone: 'negative' },
+      improved: { label: 'Improved', labelZh: '进步', tone: 'positive' },
+      stillFailing: { label: 'Still failing', labelZh: '仍未通过', tone: 'negative' },
+      added: { label: 'Added', labelZh: '新增' },
+      removed: { label: 'Removed', labelZh: '移除' },
+    },
+  },
   example: {
     candidate: [
       { id: 'translate', pass: true, ms: 440, tokens: 120 },

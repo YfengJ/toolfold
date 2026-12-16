@@ -11,7 +11,15 @@ tool({
     equal: { type: 'string', label: 'Equals', labelZh: '匹配值', default: '' },
     keep: { type: 'string', label: 'Keep fields', labelZh: '保留字段', default: '' },
   },
-  output: { type: 'json', filename: 'selection.json' },
+  output: {
+    type: 'json',
+    filename: 'selection.json',
+    view: 'table',
+    fields: {
+      line: { label: 'Line', labelZh: '行号' },
+      value: { label: 'Value', labelZh: '字段' },
+    },
+  },
   example: {
     log: '{"agent":"review","status":"done","usage":{"input":201}}\n{"agent":"docs","status":"retry","usage":{"input":832}}\n{"agent":"tests","status":"retry","usage":{"input":114}}',
     where: 'status',

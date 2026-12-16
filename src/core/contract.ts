@@ -19,6 +19,13 @@ export type Field = {
   integer?: boolean
 }
 export type TestCase = { name: string; input: Values; expect?: Json; throws?: string }
+export type ViewLabel = { label: string; labelZh?: string; tone?: 'positive' | 'negative' }
+export type Output = {
+  type: 'text' | 'json'
+  filename: string
+  view?: 'table' | 'report'
+  fields?: Record<string, ViewLabel>
+}
 export type Spec = {
   id: string
   title: string
@@ -26,7 +33,7 @@ export type Spec = {
   description: string
   descriptionZh?: string
   inputs: Record<string, Field>
-  output: { type: 'text' | 'json'; filename: string }
+  output: Output
   example: Values
   tests: TestCase[]
 }
@@ -290,7 +297,33 @@ export function checkSpec(value: unknown): Spec {
     'Set output.type to "text" or "json".',
     'output.type 需要为 text 或 json。',
   )
-  known(m.output, ['type', 'filename'], 'output')
+  known(m.output, ['type', 'filename', 'view', 'fields'], 'output')
+  if (own(m.output, 'view'))
+    need(
+      m.output.type === 'json' && (m.output.view === 'table' || m.output.view === 'report'),
+      'Use output.view "report" or "table" with JSON output.',
+      'JSON 输出的 view 可选 report 或 table。',
+    )
+  if (own(m.output, 'fields')) {
+    const fields = m.output.fields
+    need(
+      m.output.view && obj(fields) && Object.keys(fields).length <= 40,
+      'Use at most 40 field labels on a JSON view.',
+      'JSON 视图最多支持 40 个字段标签。',
+    )
+    for (const [key, item] of Object.entries(fields)) {
+      need(
+        label(key, 96) &&
+          obj(item) &&
+          label(item.label, 96) &&
+          (!own(item, 'labelZh') || label(item.labelZh, 96)) &&
+          (!own(item, 'tone') || item.tone === 'positive' || item.tone === 'negative'),
+        'Invalid output field label for ' + key,
+        '输出字段标签无效 · ' + key,
+      )
+      known(item, ['label', 'labelZh', 'tone'], 'output.fields.' + key)
+    }
+  }
   const filename = m.output.filename
   need(
     typeof filename === 'string' &&

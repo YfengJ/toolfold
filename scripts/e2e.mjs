@@ -104,6 +104,9 @@ for (const [name, engine] of Object.entries(engines)) {
     )
 
     await page.goto(open(savedStudio) + '#en/locale-audit')
+    await el('.reportLists').waitFor()
+    assert.match(await el('.reportLists').textContent(), /inbox\/search/)
+    await press('JSON')
     await el('.outPane pre').waitFor()
     const drop = async (name, text) => {
       await field(name).evaluate((input, text) => {
@@ -221,6 +224,42 @@ for (const [name, engine] of Object.entries(engines)) {
     assert.deepEqual(JSON.parse(await output()), catalog)
     console.log(name, '· two isolated offline sessions, review 37 rows, merge, reject stale patches')
 
+    await press('AI eval diff')
+    await el('.comparePair').first().waitFor()
+    assert.match(await el('.reportLists .negative').first().textContent(), /format-json/)
+    assert.match(await el('.reportLists .positive').textContent(), /cite-sources/)
+    const exportedReport = readFileSync(await download('Download result'), 'utf8')
+    assert.equal(cli('run', 'eval-diff', '--example'), exportedReport)
+    await press('JSON')
+    assert.equal(await output(), exportedReport)
+    await press('Report')
+    await field('New run').fill(
+      JSON.stringify(Array.from({ length: 50 }, (_, id) => ({ id, pass: false }))),
+    )
+    await field('Baseline').fill(
+      JSON.stringify(Array.from({ length: 50 }, (_, id) => ({ id, pass: true }))),
+    )
+    await press('Run tool')
+    await el('.viewFilter').waitFor()
+    await press('Next results')
+    assert.equal(await el('.reportLists code').count(), 20)
+    await field('Filter results').fill('42')
+    assert.equal(await el('.reportLists code').textContent(), '42')
+    await press('JSONL inspector')
+    await el('.tableResult').waitFor()
+    assert.equal(await el('tbody tr').count(), 2)
+    await press('Value › usage.input')
+    assert.equal(await el('tbody tr td').first().textContent(), '3')
+    await field('Filter results').fill('DOCS')
+    assert.equal(await el('tbody tr').count(), 1)
+    assert.equal(await el('tbody td').first().textContent(), '2')
+    assert.equal(
+      readFileSync(await download('Download result'), 'utf8'),
+      cli('run', 'jsonl-query', '--example'),
+    )
+    await press('JSON')
+    assert.equal(await output(), cli('run', 'jsonl-query', '--example'))
+    console.log(name, '· comparison groups, report paging, table sorting and filtering, unchanged JSON')
     await press('Create a tool')
     await field('What should the tool do?').fill('Count words, including short words.')
     assert.match(await el('.promptPreview pre').textContent(), /Count words, including short words/)

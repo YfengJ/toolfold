@@ -26,7 +26,7 @@ async function suite(language) {
   page.setDefaultTimeout(10000)
   page.on('pageerror', (e) => problems.push(e.message))
   const click = (css) => page.locator(css).first().click()
-  const ready = () => page.locator('.board[aria-busy="false"] .outPane pre').waitFor()
+  const ready = () => page.locator('.board[aria-busy="false"] .outFooter .ok').waitFor()
   const close = async () => {
     await page.keyboard.press('Escape')
     await page.locator('dialog').waitFor({ state: 'detached' })

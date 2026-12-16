@@ -2347,3 +2347,328 @@ dialog::backdrop {
     max-height: 40vh;
   }
 }
+/* Alternate, data-only views of JSON output. */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.viewSelector,
+.viewSelector button,
+.viewFilter,
+.viewPager,
+.comparePair,
+.reportLists dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.viewSelector {
+  padding: 10px 15px 5px;
+  font-size: 12px;
+}
+.viewSelector button,
+.viewFilter input {
+  color: #c7d4ef;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid #465778;
+}
+.viewSelector button {
+  font-size: 12px;
+}
+.viewSelector button[aria-pressed='true'] {
+  color: #edf4ff;
+  background: #324875;
+  border-color: #5578bd;
+}
+.viewSelector button:hover {
+  background: #293a59;
+}
+.viewSelector span,
+.viewFilter span,
+.viewPager {
+  font-size: 11px;
+  color: #c6d3ef;
+}
+.viewSelector span {
+  margin-left: auto;
+}
+.viewFilter {
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 9px 15px 10px;
+  justify-content: space-between;
+}
+.viewFilter input {
+  font: inherit;
+  font-size: 13px;
+  flex: 1 1 100px;
+  min-width: 75px;
+  min-height: 35px;
+  color: white;
+  background: #1d2c48;
+  color-scheme: dark;
+}
+.viewFilter input::placeholder {
+  color: #b4c5e9;
+}
+.viewFilter input:focus-visible,
+.viewSelector button:focus-visible,
+.tableResult button:focus-visible,
+.tableWrap:focus-visible,
+.reportContent:focus-visible {
+  outline: 2px solid #aaccff;
+  outline-offset: -2px;
+}
+.tableResult,
+.reportResult {
+  flex: 1 1 0;
+  min-height: 285px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tableWrap,
+.reportContent {
+  overflow: auto;
+  flex: 1;
+  scrollbar-color: #536990 transparent;
+  overscroll-behavior: contain;
+}
+.reportContent {
+  padding: 7px 15px;
+  overflow-wrap: anywhere;
+}
+.tableWrap table {
+  width: 100%;
+  font-size: 12px;
+  text-align: left;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.tableWrap th {
+  background: #233453;
+  position: sticky;
+  top: 0;
+}
+.tableWrap th button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 5px;
+  padding: 10px 9px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  font-size: 12px;
+  color: #deebff;
+}
+.tableWrap th button svg {
+  flex: none;
+}
+.tableResult {
+  container-type: inline-size;
+}
+@container (max-width:370px) {
+  .tableWrap th button {
+    padding: 8px 5px;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .tableWrap table td {
+    padding: 8px 6px;
+    min-width: 55px;
+  }
+}
+.tableWrap th button:hover {
+  background: #334c76;
+}
+.tableWrap th:not([aria-sort='none']) button {
+  color: #94e9cb;
+}
+.tableWrap td {
+  font: 12px/1.6 var(--mono);
+  min-width: 74px;
+  max-width: 340px;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+  border-bottom: 1px solid #32415e;
+  padding: 10px 14px;
+}
+.tableWrap tr:hover td {
+  background: #1f3050;
+}
+.reportMetrics,
+.reportLists,
+.reportMetrics dd,
+.reportLists dd {
+  margin: 0;
+}
+.reportMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.reportMetrics > div {
+  border: 1px solid #384967;
+  background: #1d2d4a;
+  border-radius: 9px;
+  padding: 8px 11px;
+}
+.reportMetrics > div:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.reportMetrics dt {
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.4;
+  color: #cad6f0;
+}
+.reportMetrics dd {
+  margin-top: 5px;
+}
+.reportMetrics dd b {
+  font:
+    600 20px/1.3 'Manrope Variable',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  letter-spacing: -0.025em;
+}
+.comparePair {
+  column-gap: 7px;
+  row-gap: 1px;
+  color: #a2b5d9;
+  flex-wrap: wrap;
+}
+.comparePair b:first-child {
+  color: #bdcff1;
+}
+.reportMetrics small {
+  font: 11px/1.3 var(--mono);
+  color: #bdcff1;
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.pairBars {
+  display: flex;
+  gap: 3px;
+  flex-direction: column;
+  margin-top: 7px;
+}
+.pairBars i {
+  height: 4px;
+  border-radius: 3px;
+  background: #849bc5;
+}
+.pairBars i + i {
+  background: #7eaaff;
+}
+.reportLists > div {
+  display: grid;
+  grid-template-columns: minmax(94px, 38%) minmax(0, 1fr);
+  gap: 9px;
+  align-items: baseline;
+  padding: 5px 0;
+  line-height: 1.4;
+  border-bottom: 1px solid #324260;
+}
+.reportLists > div:last-child {
+  border-bottom: 0;
+}
+.reportMetrics + .reportLists {
+  margin-top: 4px;
+}
+.reportLists dt {
+  font-weight: 650;
+  font-size: 12px;
+  flex-wrap: wrap;
+  color: #d6e3ff;
+}
+.reportLists dt b {
+  font-size: 11px;
+  min-width: 21px;
+  text-align: center;
+  border-radius: 6px;
+  background: #2c4065;
+  padding: 2px 5px;
+  font-variant-numeric: tabular-nums;
+}
+.reportLists .positive dt {
+  color: #90edc8;
+}
+.reportLists .positive dt b {
+  background: #194542;
+}
+.reportLists .negative dt {
+  color: #ffbcaa;
+}
+.reportLists .negative dt b {
+  background: #56343b;
+}
+.reportLists dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.reportLists code {
+  white-space: pre-wrap;
+  max-width: 100%;
+  padding: 3px 6px;
+  background: #243453;
+  color: #ecf2ff;
+  border-radius: 4px;
+  font: 12px/1.5 var(--mono);
+}
+.noMatches {
+  color: #c6d3ef;
+  text-align: center;
+  font-size: 13px;
+  margin: 2em auto;
+}
+@media (max-width: 760px) {
+  .tableResult,
+  .reportResult {
+    flex: auto;
+    min-height: 180px;
+    max-height: 62vh;
+  }
+  .tableWrap,
+  .reportContent {
+    max-height: 52vh;
+  }
+}
+@media (max-width: 480px) {
+  .viewFilter,
+  .viewSelector,
+  .reportContent {
+    padding-inline: 11px;
+  }
+  .viewFilter .viewPager {
+    margin-left: auto;
+  }
+  .reportMetrics > div {
+    padding: 9px;
+  }
+  .reportMetrics dd b {
+    font-size: 17px;
+  }
+  .comparePair {
+    column-gap: 4px;
+  }
+  .reportLists dt {
+    font-size: 11px;
+  }
+}

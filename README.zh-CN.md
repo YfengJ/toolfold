@@ -28,6 +28,8 @@
 
 **直接写代码**　选择 **新建工具 → 直接写代码**，或参考[完整工具示例](docs/authoring.md)。定义输入、示例、预期结果和同步函数，界面、文件选择、批处理和客户端参数说明由 ToolFold 生成。
 
+**给人看报告，给程序留数据**　[AI 评测对比](https://yfengj.github.io/toolfold/#zh/eval-diff)会按用例列出进步和退步，[JSONL 日志筛选](https://yfengj.github.io/toolfold/#zh/jsonl-query)支持按列排序和搜索。自制工具也能用 `output.view` 选择 `report` 或 `table`。展示方式不影响复制、下载、命令行或 AI 拿到的完整 JSON。[查看字段说明](docs/authoring.md#give-a-person-a-readable-result)。
+
 ## 在命令行复用
 
 下载 [toolfold.mjs](https://github.com/YfengJ/toolfold/releases/latest/download/toolfold.mjs)，把它和导出的 HTML 保存在同一目录。以下命令使用 Node.js 22.13 或更新版本，运行器已经打包了依赖。

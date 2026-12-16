@@ -12,6 +12,7 @@ import {
 import { bytes, display, parse, primary, problem, type Field } from '../core/contract.ts'
 import { I, CopyAction, IconButton, fileText, save, sizeLabel, useLang, useT } from './common.tsx'
 import { ReviewAction } from './review.tsx'
+import { ResultView } from './results.tsx'
 import { fieldChange, fields, type Doc, type Change } from './model.ts'
 
 function highlight(text: string) {
@@ -366,7 +367,9 @@ export function PlayView({
           />
         )}
         {has ? (
-          <CodeView text={doc.result!} label={t('Output', '输出')} language={lang} />
+          <ResultView text={doc.result!} spec={spec.output}>
+            <CodeView text={doc.result!} label={t('Output', '输出')} language={lang} />
+          </ResultView>
         ) : (
           <div class="emptyResult">
             <I icon={WrapText} size={28} />

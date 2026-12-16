@@ -8,7 +8,16 @@ tool({
     translated: { type: 'json', label: 'Translated JSON', labelZh: '译文 JSON' },
     original: { type: 'json', label: 'Reference JSON', labelZh: '参照 JSON' },
   },
-  output: { type: 'json', filename: 'translations.json' },
+  output: {
+    type: 'json',
+    filename: 'translations.json',
+    view: 'report',
+    fields: {
+      missing: { label: 'Missing', labelZh: '缺少条目', tone: 'negative' },
+      extra: { label: 'Extra', labelZh: '多余条目' },
+      placeholders: { label: 'Placeholder mismatch', labelZh: '占位符不一致', tone: 'negative' },
+    },
+  },
   example: {
     translated: {
       title: '项目',
