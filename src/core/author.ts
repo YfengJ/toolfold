@@ -11,7 +11,8 @@ export const starter = `tool({
   example: { text: "Build once, run locally." },
   tests: [
     { name: "Count", input: { text: "one  two" }, expect: { words: 2 } },
-    { name: "Empty", input: { text: "" }, expect: { words: 0 } }
+    { name: "Empty", input: { text: "" }, expect: { words: 0 } },
+    { name: "Whitespace", input: { text: "One\\n\\t 二 three " }, expect: { words: 3 } }
   ],
   run({ text }) {
     return { words: text.trim() ? text.trim().split(/\\s+/).length : 0 }

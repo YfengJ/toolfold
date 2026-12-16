@@ -11,7 +11,7 @@ import {
   ArrowUpRight,
   FlaskConical,
 } from 'lucide'
-import { I, CopyAction, useT, save, repo, site } from './common.tsx'
+import { I, CopyAction, useT, save, repo, releaseFile } from './common.tsx'
 import type { Doc, Change } from './model.ts'
 import { display } from '../core/contract.ts'
 import { CodeInput, Warning } from './play.tsx'
@@ -202,7 +202,7 @@ export function ConnectView({ doc, exportApp }: { doc: Doc; exportApp: (skill?: 
   const name = spec.id + '.html'
   const command = client === 'Codex' ? 'codex mcp add ' : 'claude mcp add --transport stdio '
   const prefix = 'node toolfold.mjs '
-  const runner = location.protocol === 'file:' ? site + 'toolfold.mjs' : './toolfold.mjs'
+  const runner = releaseFile('toolfold.mjs')
   const path = (s: string) => (windows ? '(Resolve-Path .\\' + s + ').Path' : '"$PWD/' + s + '"')
   const ext = spec.inputs[Object.keys(spec.inputs)[0]].type === 'json' ? 'json' : 'txt'
   const config = JSON.stringify(

@@ -7,10 +7,12 @@ import { I, IconButton, Modal, save, useT } from './common.tsx'
 
 function ReviewEditor({
   review,
+  inline,
   close,
   apply,
 }: {
   review: Review
+  inline: boolean
   close: () => void
   apply: (text: string) => void
 }) {
@@ -158,6 +160,14 @@ function ReviewEditor({
           />
         </div>
       )}
+      {inline && (
+        <p class="soft">
+          {t(
+            'Only have the review file? Download review.json to send your edits back. Applying them requires the original inputs.',
+            '只有校对稿时，下载 review.json 发回即可。合并需要原始输入。',
+          )}
+        </p>
+      )}
       {error && (
         <p role="alert" class="warning">
           {error}
@@ -174,11 +184,11 @@ function ReviewEditor({
         </div>
       ) : (
         <div class="dialogFooter">
-          <button class="quiet" onClick={() => result(true)}>
+          <button class={inline ? 'primary' : 'quiet'} onClick={() => result(true)}>
             <I icon={Download} size={15} />
             {saved ? t('Saved', '已保存') : 'review.json'}
           </button>
-          <button class="primary" onClick={() => result(false)}>
+          <button class={inline ? 'quiet' : 'primary'} onClick={() => result(false)}>
             <I icon={Check} size={16} />
             {t('Apply and run', '应用并运行')}
           </button>
@@ -205,19 +215,16 @@ export function ReviewAction({
   const label = t('Review rows', '逐条校对') + ' · ' + review.items.length
   return (
     <>
-      {inline ? (
-        <IconButton icon={TableProperties} title={label} action={() => show(true)} />
-      ) : (
-        <button class="openReview" onClick={() => show(true)}>
-          <I icon={TableProperties} />
-          {label}
-          <I icon={ChevronRight} />
-        </button>
-      )}
+      <button class={inline ? 'openReview fieldReview' : 'openReview'} onClick={() => show(true)}>
+        <I icon={TableProperties} />
+        {label}
+        <I icon={ChevronRight} />
+      </button>
       {open &&
         createPortal(
           <ReviewEditor
             review={review}
+            inline={inline}
             close={() => show(false)}
             apply={(v) => {
               show(false)

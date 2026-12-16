@@ -47,17 +47,18 @@ export function CodeInput({
   label,
   onChange,
   rows = 12,
+  readOnly = false,
   placeholder,
 }: {
   value: string
   label: string
   onChange: (s: string) => void
   rows?: number
+  readOnly?: boolean
   placeholder?: string
 }) {
   const lineCount = value.split('\n', 6000).length
   const side = useRef<HTMLDivElement>(null)
-  const box = useRef<HTMLTextAreaElement>(null)
   return (
     <div class="codeInput">
       {lineCount < 6000 && (
@@ -67,7 +68,7 @@ export function CodeInput({
       )}
       <textarea
         class="scroll editor"
-        ref={box}
+        readOnly={readOnly}
         rows={rows}
         wrap="off"
         autoCapitalize="off"
@@ -181,9 +182,6 @@ export function Fields({
               <div class="fieldTitle">
                 <span>{name}</span>
                 <div class="rowActions">
-                  {f.editor && review && (
-                    <ReviewAction raw={v} editor={f.editor} inline apply={(text) => review(k, text)} />
-                  )}
                   {f.editor && v !== 'null' && f.default === null && (
                     <IconButton
                       title={t('Clear review', '清空修改稿')}
@@ -264,6 +262,9 @@ export function Fields({
                 onInput={(e) => set(k, e.currentTarget.value)}
               />
             ) : null}
+            {f.editor && review && (
+              <ReviewAction raw={v} editor={f.editor} inline apply={(text) => review(k, text)} />
+            )}
             {f.description && <small>{f.description}</small>}
           </div>
         )

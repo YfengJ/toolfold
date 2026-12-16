@@ -20,6 +20,7 @@ import {
   I,
   catalog,
   repo,
+  releaseFile,
   site,
   useT,
   useLang,
@@ -261,8 +262,13 @@ export function Footer({ solo }: { solo: boolean }) {
             <I icon={ArrowUpRight} size={14} />
           </a>
         ) : (
-          <a href={repo + '/tree/main/skills/toolfold'} target="_blank" rel="noreferrer">
-            {t('Get the AI skill', '获取创作技能')}
+          <a
+            href={releaseFile('toolfold-skill.zip')}
+            download="toolfold-skill.zip"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t('Download authoring skill', '下载创作技能')}
             <I icon={ArrowUpRight} size={14} />
           </a>
         )}

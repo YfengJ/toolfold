@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a mismatch, crash or broken step with a fictional example.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use fictional data. Please keep secrets, prompts, logs from real accounts and customer inputs out of public issues.
+        For a security problem use [private vulnerability reporting](https://github.com/YfengJ/toolfold/security/advisories/new).
+  - type: input
+    attributes:
+      label: Version and environment
+      placeholder: ToolFold version, browser or Node.js version, operating system, MCP client if used
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: Include a small example or name the bundled tool and its inputs.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What did you expect and what happened?
+    validations:
+      required: true

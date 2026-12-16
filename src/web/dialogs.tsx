@@ -12,7 +12,7 @@ import {
   Waypoints,
 } from 'lucide'
 import { prompt, starter } from '../core/author.ts'
-import { CopyAction, I, Modal, useLang, useT, repo, save } from './common.tsx'
+import { CopyAction, I, Modal, useLang, useT, repo, save, releaseFile } from './common.tsx'
 import { Warning, CodeInput } from './play.tsx'
 import { page } from '../core/package.ts'
 import { skillName, skillText, skillZip } from '../core/skill.ts'
@@ -20,6 +20,8 @@ import { assets } from './common.tsx'
 import type { Doc } from './model.ts'
 
 export function CreateDialog({
+  busy,
+  stop,
   close,
   initial,
   firstGoal = '',
@@ -27,6 +29,8 @@ export function CreateDialog({
   fault,
 }: {
   close: () => void
+  busy: string
+  stop: () => void
   initial?: string
   firstGoal?: string
   load: (s: string) => void
@@ -51,10 +55,10 @@ export function CreateDialog({
       wide
     >
       <div class="pills steps">
-        <button aria-pressed={step === 0} onClick={() => go(0)}>
+        <button disabled={!!busy} aria-pressed={step === 0} onClick={() => go(0)}>
           1 · {t('Ask your AI', '描述需求')}
         </button>
-        <button aria-pressed={step === 1} onClick={() => go(1)}>
+        <button disabled={!!busy} aria-pressed={step === 1} onClick={() => go(1)}>
           2 · {t('Paste code', '粘贴代码')}
         </button>
       </div>
@@ -90,6 +94,29 @@ export function CreateDialog({
             <summary>{t('Review prompt', '查看完整制作要求')}</summary>
             <pre tabIndex={0}>{ask}</pre>
           </details>
+          {!initial && (
+            <details class="agentStart">
+              <summary>
+                {t('Create directly in Codex or Claude Code', '用 Codex 或 Claude Code 直接制作')}
+              </summary>
+              <p class="soft">
+                {t(
+                  'Review the skill ZIP and extract its folder into .agents/skills/ for Codex or .claude/skills/ for Claude Code in your project. With Node.js 22.13+, ask the agent to “use ToolFold to package this task as an offline app”.',
+                  '下载并检查技能包，将其中的目录解压到项目的 .agents/skills/（Codex）或 .claude/skills/（Claude Code）。安装 Node.js 22.13+ 后，即可说「用 ToolFold 把这个任务做成离线应用」。',
+                )}
+              </p>
+              <a
+                class="quiet"
+                href={releaseFile('toolfold-skill.zip')}
+                download="toolfold-skill.zip"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <I icon={Download} />
+                {t('Download authoring skill', '下载创作技能')}
+              </a>
+            </details>
+          )}
           <div class="dialogFooter">
             <button
               class="quiet"
@@ -116,6 +143,7 @@ export function CreateDialog({
             rows={11}
             value={source}
             onChange={setSource}
+            readOnly={!!busy}
             placeholder={'tool({\\n  id: "my-tool",\\n  …\\n})'.replaceAll('\\n', '\n')}
           />
           <Warning text={fault} />
@@ -125,20 +153,29 @@ export function CreateDialog({
               '粘贴一段 JavaScript 即可。请使用虚构示例，在载入前检查源码。工具在 QuickJS 中运行，不提供宿主系统接口。',
             )}
           </p>
-          <div class="dialogFooter">
-            <button class="quiet" onClick={() => go(0)}>
-              {t('Back', '返回')}
-            </button>
-            {!source && (
-              <button class="quiet" onClick={() => setSource(initial || starter)}>
-                {t('Use starter', '使用起始模板')}
+          {busy ? (
+            <div class="dialogFooter">
+              <span role="status">{busy}</span>
+              <button class="secondary" onClick={stop}>
+                {t('Stop', '停止')}
               </button>
-            )}
-            <button class="primary" disabled={!source.trim()} onClick={() => load(source)}>
-              <I icon={FlaskConical} />
-              {t('Load and check', '载入并测试')}
-            </button>
-          </div>
+            </div>
+          ) : (
+            <div class="dialogFooter">
+              <button class="quiet" onClick={() => go(0)}>
+                {t('Back', '返回')}
+              </button>
+              {!source && (
+                <button class="quiet" onClick={() => setSource(initial || starter)}>
+                  {t('Use starter', '使用起始模板')}
+                </button>
+              )}
+              <button class="primary" disabled={!source.trim()} onClick={() => load(source)}>
+                <I icon={FlaskConical} />
+                {t('Load and check', '载入并测试')}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </Modal>

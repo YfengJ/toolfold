@@ -2188,3 +2188,13 @@ dialog::backdrop {
     gap: 6px;
   }
 }
+
+.fieldReview {
+  margin: 8px 0 0;
+  background: #eef1ff;
+  color: #283dac;
+  border-color: #ced7ff;
+}
+.fieldReview:hover {
+  background: #e3e9ff;
+}

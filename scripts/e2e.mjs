@@ -156,6 +156,8 @@ for (const [name, engine] of Object.entries(engines)) {
         { en: 'Option ' + i, 'zh-CN': '选项' + i, fr: 'Option ' + i },
       ]),
     )
+    catalog['home.secret'] = { en: 'DO-NOT-SHARE-UNRELATED-KEY', 'zh-CN': 'other' }
+    catalog['settings.option0'].fr = 'DO-NOT-SHARE-OTHER-LOCALE'
     await field('Multilingual catalog').fill(JSON.stringify(catalog))
     await press('Run tool')
     await press('Review rows · 37')
@@ -184,12 +186,49 @@ for (const [name, engine] of Object.entries(engines)) {
     await press('Clear review')
     await press('Run tool')
     await el('.openReview').waitFor()
-    console.log(name, '· review 37 rows, edit, reuse, merge, reject stale patches')
+    const subset = await download('Download result', 'subset.json')
+    assert.ok(!readFileSync(subset, 'utf8').includes('DO-NOT-SHARE'))
+    await press('Export tool')
+    const offlineApp = await download('Download HTML')
+    assert.ok(readFileSync(offlineApp).equals(readFileSync('dist/locale-slice.html')))
+    const translator = await browser.newPage({
+      offline: true,
+      locale: 'en-US',
+      acceptDownloads: true,
+      viewport: { width: 390, height: 820 },
+    })
+    translator.setDefaultTimeout(12000)
+    translator.on('pageerror', (e) => errors.push(e.message))
+    translator.on('request', (r) => {
+      if (/^https?:/i.test(r.url())) errors.push('Translator HTTP')
+    })
+    await translator.goto(open(offlineApp))
+    await translator.locator('input[type=file][aria-label^="Load Edited"]').setInputFiles(subset)
+    await translator.locator('.fieldReview').press('Space')
+    await translator.getByLabel('Search rows').fill('option22')
+    await translator.getByLabel('after · settings.option22').fill('本地校对')
+    const [delivery] = await Promise.all([
+      translator.waitForEvent('download'),
+      translator.getByRole('button', { name: 'review.json' }).press('Space'),
+    ])
+    await delivery.saveAs(path('returned.json'))
+    await translator.close()
+    await page.bringToFront()
+    await drop('Edited review · null to extract', readFileSync(path('returned.json'), 'utf8'))
+    await press('Run tool')
+    await ready()
+    catalog['settings.option22']['zh-CN'] = '本地校对'
+    assert.deepEqual(JSON.parse(await output()), catalog)
+    console.log(name, '· two isolated offline sessions, review 37 rows, merge, reject stale patches')
 
     await press('Create a tool')
     await field('What should the tool do?').fill('Count words, including short words.')
     assert.match(await el('.promptPreview pre').textContent(), /Count words, including short words/)
     await press('Paste response')
+    await field('New tool source').fill('while(true){}')
+    await press('Load and check')
+    await press('Stop')
+    await button('Load and check').waitFor()
     await field('New tool source').fill('tool({})')
     await press('Load and check')
     await el('dialog .warning').waitFor()

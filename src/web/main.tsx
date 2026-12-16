@@ -136,7 +136,7 @@ function App() {
   function openFile(f: File) {
     void work(t('Opening tool…', '正在打开工具…'), async () => {
       const raw = await fileText(f, limits.html)
-      await importSource(raw, 'opened')
+      if (!cancelled.current) await importSource(raw, 'opened')
     })
   }
   function apply() {
@@ -462,7 +462,12 @@ function App() {
         {modal === 'help' && <GuideDialog close={() => dialog(null)} />}
         {(modal === 'create' || modal === 'adapt' || modal === 'repair') && (
           <CreateDialog
-            close={() => dialog(null)}
+            busy={busy}
+            stop={cancel}
+            close={() => {
+              if (loading.current) cancel()
+              dialog(null)
+            }}
             initial={modal !== 'create' ? doc?.source : undefined}
             firstGoal={modal === 'repair' ? repairGoal(doc?.tested ?? [], lang) : undefined}
             fault={formFault}
@@ -493,7 +498,7 @@ function App() {
             {drop}
           </div>
         )}
-        {busy && (
+        {busy && !modal && (
           <div class="busy">
             <div role="status">
               <I icon={LoaderCircle} />

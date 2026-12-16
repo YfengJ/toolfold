@@ -1,0 +1,24 @@
+name: Tool idea
+description: Describe a repeatable task you want to reuse after the chat ends.
+title: "[Tool] "
+body:
+  - type: input
+    attributes:
+      label: Which task keeps coming back?
+      placeholder: I compare two sets of evaluation scores after changing a prompt.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Small fictional input and expected output
+      description: Include an edge case and any rule needed to decide the correct result. Use made-up data.
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Where would you run it?
+      options:
+        - label: Browser
+        - label: Command line or batch
+        - label: An agent skill
+        - label: MCP client

@@ -19,6 +19,8 @@ import { page, type Assets } from '../core/package.ts'
 
 export const repo = 'https://github.com/YfengJ/toolfold'
 export const site = 'https://yfengj.github.io/toolfold/'
+export const releaseFile = (name: string) =>
+  location.protocol === 'file:' ? repo + '/releases/latest/download/' + name : './' + name
 export const Language = createContext<Lang>('en')
 export const useLang = () => useContext(Language)
 export function useT() {
