@@ -7,7 +7,6 @@ import {
   type Values,
 } from '../core/contract.ts'
 import type { BatchItem, Entry } from '../core/batch.ts'
-declare const __WORKER__: string
 export type Job = { source: string } & (
   | { action: 'inspect' | 'verify' | 'test' }
   | { action: 'run'; values: Values }
@@ -34,7 +33,9 @@ export function stop() {
 export function request<T extends Job>(job: T): Promise<ResultMap[T['action']]> {
   if (active) throw new ToolError('BUSY', 'Finish the current run first.', '请等待当前任务完成。')
   if (!worker) {
-    url = URL.createObjectURL(new Blob([__WORKER__], { type: 'text/javascript' }))
+    url = URL.createObjectURL(
+      new Blob([document.getElementById('tf-worker')!.textContent!], { type: 'text/javascript' }),
+    )
     worker = new Worker(url)
   }
   const w = worker

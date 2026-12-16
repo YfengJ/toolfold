@@ -107,8 +107,8 @@ export function Hero() {
         </h1>
         <p>
           {t(
-            'Turn JavaScript from you or your AI into an offline app, a command-line tool and an MCP tool. All in one HTML file.',
-            '把你或 AI 写的 JavaScript 变成一个 HTML 文件。双击打开，在命令行批量运行，或通过 MCP 交给 AI 调用。',
+            'Turn a JavaScript function into an offline app. Reuse it in the terminal or give it to an AI as a skill or MCP tool.',
+            '把你或 AI 写的 JavaScript 变成离线应用。双击打开，命令行批量运行，或做成 Skill 和 MCP 工具交给 AI。',
           )}
         </p>
       </div>
@@ -223,7 +223,7 @@ export function WorkspaceTitle({
         </div>
         <button class="primary export" onClick={pack}>
           <I icon={Download} />
-          {t('Export HTML', '导出 HTML')}
+          {t('Export tool', '导出工具')}
         </button>
       </div>
       <div class="views" role="group" aria-label={t('Tool views', '工具视图')}>

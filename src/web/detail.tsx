@@ -133,16 +133,16 @@ export function TestsView({ doc, test, source }: { doc: Doc; test: () => void; s
               <div class="testData">
                 <div>
                   <small>{t('INPUT', '输入')}</small>
-                  <pre>{display(item.input)}</pre>
+                  <pre tabIndex={0}>{display(item.input)}</pre>
                 </div>
                 <div>
                   <small>{item.throws ? t('ERROR INCLUDES', '错误包含') : t('EXPECTED', '预期')}</small>
-                  <pre>{item.throws ?? display(item.expect!)}</pre>
+                  <pre tabIndex={0}>{item.throws ?? display(item.expect!)}</pre>
                 </div>
                 {result?.actual !== undefined && (
                   <div>
                     <small>{t('ACTUAL', '实际')}</small>
-                    <pre>{String(result.actual)}</pre>
+                    <pre tabIndex={0}>{String(result.actual)}</pre>
                   </div>
                 )}
               </div>
@@ -170,7 +170,7 @@ function Snippet({ label, value }: { label: string; value: string }) {
     </div>
   )
 }
-export function ConnectView({ doc, exportApp }: { doc: Doc; exportApp: () => void }) {
+export function ConnectView({ doc, exportApp }: { doc: Doc; exportApp: (skill?: boolean) => void }) {
   const t = useT(),
     [client, set] = useState<'Codex' | 'Claude Code' | 'JSON'>('Codex'),
     [windows, select] = useState(false)
@@ -220,7 +220,7 @@ export function ConnectView({ doc, exportApp }: { doc: Doc; exportApp: () => voi
         )}
       </p>
       <div class="downloads">
-        <button class="secondary" onClick={exportApp}>
+        <button class="secondary" onClick={() => exportApp()}>
           <I icon={Download} />
           {name}
         </button>
@@ -249,7 +249,7 @@ export function ConnectView({ doc, exportApp }: { doc: Doc; exportApp: () => voi
       {hasRequired && (
         <details>
           <summary>{t('Example inputs.json', '查看 inputs.json 示例')}</summary>
-          <pre>{display(spec.example)}</pre>
+          <pre tabIndex={0}>{display(spec.example)}</pre>
         </details>
       )}
       <Snippet
@@ -257,7 +257,20 @@ export function ConnectView({ doc, exportApp }: { doc: Doc; exportApp: () => voi
         value={prefix + batchCmd}
       />
       <div class="rowTitle">
-        <h3>{t('Connect an AI client', '接入 AI 客户端')}</h3>
+        <h3>{t('Use an Agent Skill', '下载 Agent Skill')}</h3>
+        <button class="secondary" onClick={() => exportApp(true)}>
+          <I icon={Download} />
+          Skill .zip
+        </button>
+      </div>
+      <p class="soft">
+        {t(
+          'Give Codex or Claude Code a local script with instructions, tests and the runner included. No server setup is required.',
+          '把说明、测试和运行器打包给 Codex 或 Claude Code。解压就能使用，无须配置服务器。',
+        )}
+      </p>
+      <div class="rowTitle">
+        <h3>{t('Connect via MCP', '通过 MCP 接入')}</h3>
         {client !== 'JSON' && (
           <label class="bool">
             <input type="checkbox" checked={windows} onChange={(e) => select(e.currentTarget.checked)} />

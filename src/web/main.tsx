@@ -1,5 +1,5 @@
 import { render } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Check, FileUp, LoaderCircle, TriangleAlert, X } from 'lucide'
 import {
   limits,
@@ -34,7 +34,7 @@ const language = hashBits.includes('zh')
     : document.documentElement.lang === 'zh-CN' || navigator.language.startsWith('zh')
       ? 'zh'
       : 'en'
-type Dialog = 'help' | 'create' | 'adapt' | 'export' | null
+type Dialog = 'help' | 'create' | 'adapt' | 'export' | 'skill' | null
 function App() {
   const [lang, localize] = useState<Lang>(language)
   const t = (a: string, b: string) => (lang === 'zh' ? b : a)
@@ -196,7 +196,7 @@ function App() {
       patch({ tested, mode: 'tests', error: undefined })
     })
   }
-  function exportApp() {
+  function exportApp(asSkill = false) {
     if (!doc || edited()) return
     void work(t('Checking before export…', '正在核对导出内容…'), async () => {
       const tested = await request({ action: 'test', source: doc.tool.source })
@@ -210,7 +210,7 @@ function App() {
         )
       }
       await request({ action: 'run', source: doc.tool.source, values: doc.tool.spec.example })
-      dialog('export')
+      dialog(asSkill ? 'skill' : 'export')
     })
   }
   function addFiles(fs: File[]) {
@@ -306,7 +306,7 @@ function App() {
     const clock = setTimeout(() => say(''), 3400)
     return () => clearTimeout(clock)
   }, [message])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const before = (e: BeforeUnloadEvent) => {
       if (tabs.some((d) => d.source !== d.tool.source || d.unsaved)) {
         e.preventDefault()
@@ -397,7 +397,7 @@ function App() {
               )}
               {doc && (
                 <>
-                  <WorkspaceTitle doc={doc} go={go} pack={exportApp} solo={solo} />
+                  <WorkspaceTitle doc={doc} go={go} pack={() => exportApp()} solo={solo} />
                   <div class="surface" key={doc.key}>
                     {doc.mode === 'run' ? (
                       <PlayView doc={doc} patch={patch} run={run} receive={addFiles} />
@@ -438,16 +438,15 @@ function App() {
             load={create}
           />
         )}
-        {modal === 'export' && doc && (
+        {(modal === 'export' || modal === 'skill') && doc && (
           <ExportDialog
+            initialSkill={modal === 'skill'}
             doc={doc}
             close={() => dialog(null)}
             saved={() => {
               dialog(null)
               patch({ unsaved: false })
-              say(
-                t('Download started. Open the HTML file to run it.', '已开始下载，打开 HTML 即可运行。'),
-              )
+              say(t('Download started. Keep a copy of the file.', '下载已开始，请保留好文件。'))
             }}
           />
         )}

@@ -212,7 +212,13 @@ function asset(id: string) {
 // test results, or clipboard state into someone else's application.
 export function assets(): Assets {
   const logo = document.getElementById('tf-icon')!.getAttribute('href')!.split(',')[1]
-  return { runtime: asset('tf-runtime'), css: asset('tf-css'), notices: asset('tf-notices'), logo }
+  return {
+    worker: asset('tf-worker'),
+    runtime: asset('tf-runtime'),
+    css: asset('tf-css'),
+    notices: asset('tf-notices'),
+    logo,
+  }
 }
 export const downloadStudio = (lang: Lang) =>
   save('toolfold.html', page(assets(), undefined, lang), 'text/html;charset=utf-8')

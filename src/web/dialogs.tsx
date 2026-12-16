@@ -15,6 +15,7 @@ import { prompt, starter } from '../core/author.ts'
 import { CopyAction, I, Modal, useLang, useT, repo, save } from './common.tsx'
 import { Warning, CodeInput } from './play.tsx'
 import { page } from '../core/package.ts'
+import { skillName, skillText, skillZip } from '../core/skill.ts'
 import { assets } from './common.tsx'
 import type { Doc } from './model.ts'
 
@@ -79,7 +80,7 @@ export function CreateDialog({
           )}
           <details class="promptPreview">
             <summary>{t('Review prompt', '查看完整制作要求')}</summary>
-            <pre>{ask}</pre>
+            <pre tabIndex={0}>{ask}</pre>
           </details>
           <div class="dialogFooter">
             <button
@@ -211,19 +212,45 @@ export function GuideDialog({ close }: { close: () => void }) {
   )
 }
 
-export function ExportDialog({ doc, close, saved }: { doc: Doc; close: () => void; saved: () => void }) {
+export function ExportDialog({
+  doc,
+  close,
+  saved,
+  initialSkill,
+}: {
+  doc: Doc
+  close: () => void
+  saved: () => void
+  initialSkill: boolean
+}) {
+  const [skill, choose] = useState(initialSkill)
   const t = useT(),
     lang = useLang()
   const { spec, source } = doc.tool
   return (
-    <Modal title={t('Export offline app', '导出离线应用')} close={close}>
+    <Modal title={t('Export tool', '导出工具')} close={close}>
+      <div class="pills steps">
+        <button aria-pressed={!skill} onClick={() => choose(false)}>
+          {t('Offline HTML', '离线 HTML')}
+        </button>
+        <button aria-pressed={skill} onClick={() => choose(true)}>
+          Agent Skill
+        </button>
+      </div>
       <div class="packageTitle">
         <span class="tile blue large">
-          <I icon={Monitor} size={25} />
+          <I icon={skill ? Terminal : Monitor} size={25} />
         </span>
         <div>
-          <strong>{spec.id}.html</strong>
-          <span>{t('Open in a desktop browser · No install', '用电脑浏览器打开 · 无需安装')}</span>
+          <strong>{skill ? skillName(spec.id) + '.zip' : spec.id + '.html'}</strong>
+          <span>
+            {skill
+              ? t(
+                  'For Codex or Claude Code · Node.js 22.13+',
+                  '适用于 Codex 或 Claude Code · Node.js 22.13+',
+                )
+              : t('Open in a desktop browser · No install', '用电脑浏览器打开 · 无需安装')}
+          </span>
         </div>
       </div>
       <div class="exportFacts">
@@ -251,9 +278,23 @@ export function ExportDialog({ doc, close, saved }: { doc: Doc; close: () => voi
           '源码、默认值和测试请勿写入隐私信息。校验值用于核对源码是否一致，无法证明文件来源。',
         )}
       </p>
+      {skill && (
+        <>
+          <p class="soft">
+            {t(
+              'Review the skill, then extract its folder into .agents/skills/ (Codex) or .claude/skills/ (Claude Code) in your project. Only install trusted skills.',
+              '检查内容后，将压缩包中的整个目录解压到项目的 .agents/skills/（Codex）或 .claude/skills/（Claude Code）。只安装可信的技能。',
+            )}
+          </p>
+          <details>
+            <summary>{t('Preview SKILL.md', '预览 SKILL.md')}</summary>
+            <pre tabIndex={0}>{skillText(doc.tool, lang)}</pre>
+          </details>
+        </>
+      )}
       <details>
         <summary>{t('Preview included source', '查看将要打包的源码')}</summary>
-        <pre>{source}</pre>
+        <pre tabIndex={0}>{source}</pre>
       </details>
       <div class="dialogFooter">
         <button class="quiet" onClick={() => save(spec.id + '.tool.js', source)}>
@@ -262,12 +303,15 @@ export function ExportDialog({ doc, close, saved }: { doc: Doc; close: () => voi
         <button
           class="primary"
           onClick={() => {
-            save(spec.id + '.html', page(assets(), doc.tool, lang), 'text/html;charset=utf-8')
+            if (skill) {
+              const zip = skillZip(doc.tool, assets(), lang)
+              save(zip.name + '.zip', zip.bytes, 'application/zip')
+            } else save(spec.id + '.html', page(assets(), doc.tool, lang), 'text/html;charset=utf-8')
             saved()
           }}
         >
           <I icon={Download} />
-          {t('Download HTML', '下载 HTML')}
+          {skill ? t('Download skill', '下载技能') : t('Download HTML', '下载 HTML')}
         </button>
       </div>
     </Modal>

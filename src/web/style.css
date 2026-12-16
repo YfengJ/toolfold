@@ -284,6 +284,7 @@ footer a:hover,
   position: relative;
 }
 .hero h1 {
+  text-wrap: balance;
   font-size: clamp(32px, 3.16vw, 48px);
   line-height: 1.2;
   letter-spacing: -0.053em;
@@ -773,7 +774,7 @@ textarea.editor:focus {
   font: 400 12px/1.7875 var(--mono);
   text-align: right;
   padding: 13px 8px 11px 12px;
-  color: #737e94;
+  color: #5f6b82;
   background: #f4f6fb;
   overflow: hidden;
   user-select: none;

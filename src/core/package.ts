@@ -67,13 +67,16 @@ export function readSource(raw: string) {
   return source
 }
 
-export type Assets = { css: string; runtime: string; notices: string; logo: string }
+export type Assets = { worker: string; css: string; runtime: string; notices: string; logo: string }
 const escape = (s: string) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 export function page(assets: Assets, tool?: Tool, lang?: string) {
   const source = tool?.source ?? ''
   const script = assets.runtime
-  need(!/<\/script/i.test(script) && !/<\/style/i.test(assets.css), 'Invalid runtime bundle.')
+  need(
+    !/<\/script/i.test(script) && !/<\/script/i.test(assets.worker) && !/<\/style/i.test(assets.css),
+    'Invalid runtime bundle.',
+  )
   const title = tool ? tool.spec.title + ' · ToolFold' : 'ToolFold — One function, three ways to use it'
   const description =
     tool?.spec.description ??
@@ -100,6 +103,7 @@ ${tool ? '' : '<meta property="og:image" content="https://yfengj.github.io/toolf
 <div id="root"></div>
 <noscript>Enable JavaScript to run ToolFold locally.</noscript>
 ${mark}${hash(source)}">${base64(utf8.encode(source))}${endTag}
+<script id="tf-worker" type="application/octet-stream">${assets.worker}${endTag}
 <pre hidden id="tf-notices">${escape(assets.notices)}</pre>
 <script id="tf-runtime" type="module">${script}${endTag}
 </body>

@@ -14,7 +14,12 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "bundle": "node --experimental-strip-types scripts/build.mjs",
     "build": "npm run check && npm run bundle",
-    "format": "prettier --write src tests examples scripts package.json tsconfig.json"
+    "format": "prettier --write src tests examples scripts package.json tsconfig.json",
+    "test:integration": "node scripts/integration.mjs",
+    "test:browser": "node scripts/e2e.mjs",
+    "test:layout": "node scripts/layout.mjs",
+    "release:files": "npm run build && node scripts/release.mjs",
+    "verify": "npm run release:files && npm test && npm run test:integration && npm run test:browser && npm run test:layout"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",

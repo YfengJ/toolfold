@@ -1,6 +1,7 @@
 import { build } from 'esbuild'
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, chmodSync, existsSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
+import { zipSync } from 'fflate'
 import { page } from '../src/core/package.ts'
 import { inspect, verify } from '../src/core/engine.ts'
 const read = (file) => readFileSync(file, 'utf8').replace(/\r\n?/g, '\n')
@@ -33,16 +34,19 @@ const examples = Object.fromEntries(
 const base = { __VERSION__: JSON.stringify(version), __EXAMPLES__: JSON.stringify(examples) }
 const worker = await bundle('src/web/worker.ts', {
   format: 'iife',
-  define: { 'import.meta.url': 'self.location.href', 'globalThis.process': 'undefined' },
+  external: ['node:*', 'module'],
+  banner: { js: "const __tfScript=typeof self==='undefined'?process.argv[1]:self.location.href;" },
+  define: { 'import.meta.url': '__tfScript' },
 })
 const runtime = await bundle('src/web/main.tsx', {
-  define: { ...base, __WORKER__: JSON.stringify(worker) },
+  define: base,
 })
 const css = await bundle('src/web/style.css', { loader: { '.woff': 'dataurl', '.woff2': 'dataurl' } })
 const logo = readFileSync('src/web/logo.svg').toString('base64')
 let notices = read('LICENSE')
 for (const name of [
   ...Object.keys(pkg.dependencies),
+  '@jitl/quickjs-ffi-types',
   '@modelcontextprotocol/core',
   '@opentelemetry/api',
   'zod',
@@ -51,7 +55,7 @@ for (const name of [
   notices +=
     '\n\n' + name + ' ' + JSON.parse(read(root + 'package.json')).version + '\n' + read(root + 'LICENSE')
 }
-const assets = { runtime, css, logo, notices }
+const assets = { worker, runtime, css, logo, notices }
 out('licenses.txt', notices)
 out('index.html', page(assets))
 out('toolfold.html', page(assets))
@@ -67,6 +71,19 @@ const cli = await bundle('src/cli/entry.ts', {
   define: { ...base, __ASSETS__: JSON.stringify(packed) },
 })
 out('toolfold.mjs', cli)
+chmodSync('dist/toolfold.mjs', 0o755)
+out(
+  'toolfold-skill.zip',
+  zipSync(
+    {
+      'toolfold/SKILL.md': Buffer.from(read('skills/toolfold/SKILL.md')),
+      'toolfold/scripts/toolfold.mjs': Buffer.from(cli),
+      'toolfold/LICENSES.txt': Buffer.from(notices),
+    },
+    { level: 6, mtime: new Date(2000, 0, 1) },
+  ),
+)
+if (existsSync('docs/social.png')) out('social.png', readFileSync('docs/social.png'))
 for (const [id, source] of Object.entries(examples)) {
   const tool = await inspect(source)
   if (tool.spec.id !== id) throw Error('Rename the tool file ' + id)

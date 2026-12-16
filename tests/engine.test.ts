@@ -129,7 +129,13 @@ test('a runaway tool stops and the next fresh run is usable', async () => {
 })
 test('inert data record accepts Unicode, reopens exactly and detects accidental changes', async () => {
   const t = await inspect(starter + '// </script> 谢谢\n')
-  const assets = { css: 'body{}', runtime: 'console.log("demo")', logo: '', notices: 'license' }
+  const assets = {
+    worker: 'self.name=1',
+    css: 'body{}',
+    runtime: 'console.log("demo")',
+    logo: '',
+    notices: 'license',
+  }
   const html = page(assets, t)
   assert.equal(readSource(html), t.source)
   assert.equal(html.includes(t.source), false)
