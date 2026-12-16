@@ -2,6 +2,8 @@ import { createContext, h, type ComponentChildren } from 'preact'
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import {
   Braces,
+  FileStack,
+  ChartNoAxesCombined,
   GitBranch,
   FileJson,
   Languages,
@@ -45,6 +47,8 @@ export function I({ icon, size = 17 }: { icon: IconNode; size?: number }) {
 }
 export const catalog = [
   { id: 'json-types', icon: Braces, en: 'JSON to TypeScript', zh: 'JSON 转类型', color: 'blue' },
+  { id: 'eval-diff', icon: ChartNoAxesCombined, en: 'AI eval diff', zh: 'AI 评测对比', color: 'teal' },
+  { id: 'locale-slice', icon: FileStack, en: 'Locale handoff', zh: '翻译交接', color: 'blue' },
   { id: 'locale-audit', icon: Languages, en: 'Translation check', zh: '翻译文件校对', color: 'green' },
   { id: 'release-notes', icon: GitBranch, en: 'Release notes', zh: '生成更新日志', color: 'grape' },
   { id: 'jsonl-query', icon: FileJson, en: 'JSONL inspector', zh: 'JSONL 日志筛选', color: 'amber' },

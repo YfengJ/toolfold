@@ -385,6 +385,10 @@ aside {
   color: #304ff1;
   background: #e4eaff;
 }
+.tile.teal {
+  color: #08647d;
+  background: #d8f3fa;
+}
 .tile.green {
   color: #157359;
   background: #dff4ec;
@@ -1359,7 +1363,10 @@ dialog::backdrop {
   inset: 0;
 }
 .drop {
-  background: #eef2ffed;
+  background: #eef2ffc9;
+  padding: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
   border: 3px dashed var(--blue);
   color: var(--blue);
   font-size: 24px;
@@ -2062,5 +2069,122 @@ dialog::backdrop {
   }
   button[aria-pressed='true'] {
     outline: 2px solid Highlight;
+  }
+}
+
+.openReview {
+  margin: 12px 15px 0;
+  border: 1px solid #395487;
+  border-radius: 9px;
+  background: #21365c;
+  color: #d8e8ff;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.openReview:hover {
+  background: #2c4678;
+}
+.openReview svg:last-child {
+  margin-left: auto;
+}
+.reviewFind,
+.reviewKey,
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.reviewFind {
+  flex-wrap: wrap;
+}
+.reviewFind input {
+  min-width: 0;
+  flex: 1 0 175px;
+  width: 100%;
+}
+.reviewFind span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.reviewRows {
+  display: grid;
+  gap: 10px;
+  overflow: auto;
+  max-height: 48dvh;
+  padding: 2px 6px 2px 1px;
+  overscroll-behavior: contain;
+}
+.reviewRow {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px 15px;
+  min-width: 0;
+}
+.reviewRow.changed {
+  border-color: #94adfc;
+  background: #f7faff;
+}
+.reviewKey {
+  min-height: 30px;
+  overflow-wrap: anywhere;
+  font: 13px var(--mono);
+  color: #2844bd;
+}
+.reviewRow dl {
+  margin: 4px 0;
+}
+.reviewRow dl > div,
+.reviewRow label {
+  display: grid;
+  grid-template-columns: 85px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  padding: 3px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.reviewRow dt,
+.reviewRow label > span {
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.reviewRow dd {
+  margin: 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.reviewRow textarea {
+  padding: 8px 10px;
+  resize: vertical;
+  line-height: 1.5;
+  min-height: 42px;
+  font-family: inherit;
+  font-size: 14px;
+}
+.pager {
+  justify-self: center;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  .reviewRow dl > div,
+  .reviewRow label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .reviewRows {
+    max-height: 43dvh;
+  }
+  .reviewRow {
+    padding: 8px 10px;
+  }
+  .reviewFind {
+    gap: 6px;
   }
 }

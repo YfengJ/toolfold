@@ -22,23 +22,31 @@ import type { Doc } from './model.ts'
 export function CreateDialog({
   close,
   initial,
+  firstGoal = '',
   load,
   fault,
 }: {
   close: () => void
   initial?: string
+  firstGoal?: string
   load: (s: string) => void
   fault: string
 }) {
   const t = useT(),
     lang = useLang()
-  const [goal, setGoal] = useState(''),
+  const [goal, setGoal] = useState(firstGoal),
     [source, setSource] = useState('')
   const [step, go] = useState(0)
   const ask = prompt(goal, lang, initial ?? '')
   return (
     <Modal
-      title={initial ? t('Adapt this tool', '改写当前工具') : t('Create a tool', '新建工具')}
+      title={
+        firstGoal
+          ? t('Repair this tool', '修复当前工具')
+          : initial
+            ? t('Adapt this tool', '改写当前工具')
+            : t('Create a tool', '新建工具')
+      }
       close={close}
       wide
     >
@@ -113,8 +121,8 @@ export function CreateDialog({
           <Warning text={fault} />
           <p class="soft">
             {t(
-              'A single JavaScript block is enough. Use sample data only. The tool runs in QuickJS with no host APIs.',
-              '粘贴一段 JavaScript 即可。请只用示例数据。工具在 QuickJS 中运行，不提供宿主系统接口。',
+              'A single JavaScript block is enough. Use fictional examples and check the source before loading. Tool code runs in QuickJS with no host APIs.',
+              '粘贴一段 JavaScript 即可。请使用虚构示例，在载入前检查源码。工具在 QuickJS 中运行，不提供宿主系统接口。',
             )}
           </p>
           <div class="dialogFooter">

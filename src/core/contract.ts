@@ -5,7 +5,9 @@ export type Lang = 'en' | 'zh'
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
 export type Values = Record<string, Json>
 export type Kind = 'json' | 'text' | 'string' | 'number' | 'select' | 'boolean'
+export type RowEditor = { rows: string; field: string }
 export type Field = {
+  editor?: RowEditor
   type: Kind
   label: string
   labelZh?: string
@@ -235,10 +237,25 @@ export function checkSpec(value: unknown): Spec {
         'labelZh',
         'description',
         'default',
+        ...(f.type === 'json' ? ['editor'] : []),
         ...(f.type === 'select' ? ['options'] : f.type === 'number' ? ['min', 'max', 'integer'] : []),
       ],
       k,
     )
+    if (own(f, 'editor')) {
+      const hint = f.editor
+      need(obj(hint), 'Use an editor object for ' + k + '.')
+      known(hint, ['rows', 'field'], k + '.editor')
+      for (const key of [hint.rows, hint.field]) {
+        need(
+          typeof key === 'string' &&
+            keyPattern.test(key) &&
+            !own(Object.prototype, key) &&
+            key !== 'prototype',
+          'Use simple keys for ' + k + '.editor.rows and field.',
+        )
+      }
+    }
     if (f.label === undefined) f.label = k
     need(
       label(f.label, 96) &&

@@ -11,11 +11,12 @@ import {
   type Lang,
   type Tool,
 } from '../core/contract.ts'
+import { repairGoal } from '../core/author.ts'
 import { batchOptions, planBatch, type Entry } from '../core/batch.ts'
 import { unpack, readSource } from '../core/package.ts'
 import { examples } from '../catalog.ts'
 import { request, stop } from './bridge.ts'
-import { formArguments, fresh, type Mode, type Doc } from './model.ts'
+import { fieldChange, formArguments, fresh, type Mode, type Doc } from './model.ts'
 import { Language, IconButton, I, fileText } from './common.tsx'
 import { Header, Hero, Library, WorkspaceTitle, Footer } from './shell.tsx'
 import { SourceView, TestsView, ConnectView } from './detail.tsx'
@@ -34,7 +35,7 @@ const language = hashBits.includes('zh')
     : document.documentElement.lang === 'zh-CN' || navigator.language.startsWith('zh')
       ? 'zh'
       : 'en'
-type Dialog = 'help' | 'create' | 'adapt' | 'export' | 'skill' | null
+type Dialog = 'help' | 'create' | 'adapt' | 'repair' | 'export' | 'skill' | null
 function App() {
   const [lang, localize] = useState<Lang>(language)
   const t = (a: string, b: string) => (lang === 'zh' ? b : a)
@@ -44,7 +45,7 @@ function App() {
   const [error, fail] = useState('')
   const [message, say] = useState('')
   const [modal, show] = useState<Dialog>(null)
-  const [drop, dropping] = useState(false)
+  const [drop, dropping] = useState('')
   const [formFault, formFail] = useState('')
   const loading = useRef(false),
     cancelled = useRef(false)
@@ -121,12 +122,12 @@ function App() {
         add(await preview(tool, id))
       })
   }
-  async function importSource(source: string, app = false) {
+  async function importSource(source: string, origin: 'created' | 'opened' | 'app' = 'created') {
     const tool = await request({ action: 'inspect', source: readSource(source) })
-    const d = await preview(tool, 'user:' + ++counter.current, !app)
+    const d = await preview(tool, 'user:' + ++counter.current, origin === 'created')
     add(d)
     dialog(null)
-    if (!app)
+    if (origin !== 'app')
       say(t('Tool loaded. Review the checks before exporting.', '工具已载入，导出前请查看测试结果。'))
   }
   function create(source: string) {
@@ -135,7 +136,7 @@ function App() {
   function openFile(f: File) {
     void work(t('Opening tool…', '正在打开工具…'), async () => {
       const raw = await fileText(f, limits.html)
-      await importSource(raw)
+      await importSource(raw, 'opened')
     })
   }
   function apply() {
@@ -169,16 +170,16 @@ function App() {
     fail('')
     patch({ mode, preview: undefined })
   }
-  function run() {
+  function run(next?: Doc['values']) {
     if (!doc || edited()) return
     void work(
       t('Running locally…', '正在本机运行…'),
       async () => {
-        const values = formArguments(doc.tool.spec, doc.values)
+        const values = formArguments(doc.tool.spec, next ?? doc.values)
         const result = await request({ action: 'run', source: doc.tool.source, values })
         patch({
           result: renderResult(doc.tool.spec, result),
-          stamp: JSON.stringify(doc.values),
+          stamp: JSON.stringify(next ?? doc.values),
           error: undefined,
         })
         if (window.innerWidth <= 760)
@@ -293,7 +294,7 @@ function App() {
     if (solo)
       void work(t('Opening app…', '打开应用…'), async () => {
         const source = unpack(record.textContent!, record.getAttribute('data-sha256')!)
-        await importSource(source, true)
+        await importSource(source, 'app')
       })
     else select(initialTool)
     return () => stop()
@@ -301,6 +302,12 @@ function App() {
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
   }, [lang])
+  useEffect(() => {
+    if (solo || !active || !/^https?:$/.test(location.protocol)) return
+    // Keep direct links to built-ins bookmarkable. Custom tool IDs and inputs stay out of URLs.
+    const next = '#' + lang + (own(examples, active) ? '/' + active : '')
+    if (location.hash !== next) history.replaceState(null, '', next)
+  }, [lang, active])
   useEffect(() => {
     if (!message) return
     const clock = setTimeout(() => say(''), 3400)
@@ -314,39 +321,57 @@ function App() {
       }
     }
     const keys = (e: KeyboardEvent) => {
-      if (modal || loading.current || !doc || e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return
+      if (
+        modal ||
+        document.querySelector('dialog[open]') ||
+        loading.current ||
+        !doc ||
+        e.key !== 'Enter' ||
+        !(e.ctrlKey || e.metaKey)
+      )
+        return
       e.preventDefault()
       if (doc.mode === 'run') run()
       if (doc.mode === 'source') apply()
       if (doc.mode === 'tests') check()
     }
+    const destination = (e: DragEvent) => {
+      if (!(e.target instanceof Element)) return
+      return e.target.closest<HTMLElement>('[data-input]')?.dataset.input
+    }
     const over = (e: DragEvent) => {
       if (e.dataTransfer?.types.includes('Files')) {
         e.preventDefault()
-        if (!modal && !loading.current) dropping(true)
+        if (!modal && !document.querySelector('dialog[open]') && !loading.current) {
+          const k = destination(e)
+          const field =
+            k && doc && e.dataTransfer.items.length === 1 ? doc.tool.spec.inputs[k] : undefined
+          const label = field && (lang === 'zh' ? (field.labelZh ?? field.label) : field.label)
+          dropping(
+            label ? t('Drop into ', '松开以载入 · ') + label : t('Drop files here', '松开以载入文件'),
+          )
+        }
       }
     }
     const leave = (e: DragEvent) => {
-      if (!e.relatedTarget) dropping(false)
+      if (!e.relatedTarget) dropping('')
     }
     const dropped = (e: DragEvent) => {
       e.preventDefault()
-      dropping(false)
-      if (loading.current || modal || !e.dataTransfer) return
+      dropping('')
+      if (loading.current || modal || document.querySelector('dialog[open]') || !e.dataTransfer) return
       const fs = Array.from(e.dataTransfer.files)
       if (!fs.length) return
       if (!solo && fs.length === 1 && /\.(tool\.js|html)$/i.test(fs[0].name)) {
         openFile(fs[0])
         return
       }
-      if (doc && doc.mode === 'run' && fs.length === 1) {
+      const target = destination(e)
+      if (doc && (doc.mode === 'run' || (doc.mode === 'batch' && target)) && fs.length === 1) {
         const primary = Object.keys(doc.tool.spec.inputs)[0]
         void work(t('Reading input…', '正在读取输入…'), async () => {
-          patch({
-            values: { ...doc.values, [primary]: await fileText(fs[0]) },
-            changed: true,
-            error: undefined,
-          })
+          const text = await fileText(fs[0])
+          if (!cancelled.current) patch(fieldChange(doc, target ?? primary, text))
         })
       } else addFiles(fs)
     }
@@ -404,7 +429,12 @@ function App() {
                     ) : doc.mode === 'source' ? (
                       <SourceView doc={doc} patch={patch} apply={apply} create={() => dialog('adapt')} />
                     ) : doc.mode === 'tests' ? (
-                      <TestsView doc={doc} test={check} source={() => go('source')} />
+                      <TestsView
+                        doc={doc}
+                        test={check}
+                        source={() => go('source')}
+                        repair={() => dialog('repair')}
+                      />
                     ) : doc.mode === 'connect' ? (
                       <ConnectView doc={doc} exportApp={exportApp} />
                     ) : (
@@ -430,10 +460,11 @@ function App() {
           }}
         />
         {modal === 'help' && <GuideDialog close={() => dialog(null)} />}
-        {(modal === 'create' || modal === 'adapt') && (
+        {(modal === 'create' || modal === 'adapt' || modal === 'repair') && (
           <CreateDialog
             close={() => dialog(null)}
-            initial={modal === 'adapt' ? doc?.source : undefined}
+            initial={modal !== 'create' ? doc?.source : undefined}
+            firstGoal={modal === 'repair' ? repairGoal(doc?.tested ?? [], lang) : undefined}
             fault={formFault}
             load={create}
           />
@@ -459,7 +490,7 @@ function App() {
         {drop && (
           <div class="drop">
             <I icon={FileUp} size={42} />
-            {t('Drop files here', '松开以载入文件')}
+            {drop}
           </div>
         )}
         {busy && (

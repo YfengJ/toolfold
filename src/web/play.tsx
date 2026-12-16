@@ -11,7 +11,8 @@ import {
 } from 'lucide'
 import { bytes, display, parse, primary, problem, type Field } from '../core/contract.ts'
 import { I, CopyAction, IconButton, fileText, save, sizeLabel, useLang, useT } from './common.tsx'
-import { fields, type Doc, type Change } from './model.ts'
+import { ReviewAction } from './review.tsx'
+import { fieldChange, fields, type Doc, type Change } from './model.ts'
 
 function highlight(text: string) {
   if (text.length > 45000) return text
@@ -131,9 +132,11 @@ export function Fields({
   patch,
   omitFirst = false,
   receive,
+  review,
 }: {
   doc: Doc
   patch: Change
+  review?: (key: string, value: string) => void
   omitFirst?: boolean
   receive?: (fs: File[]) => void
 }) {
@@ -143,13 +146,7 @@ export function Fields({
     lang = useLang()
   const main = primary(spec)
   function set(k: string, value: string) {
-    const next = { ...values, [k]: value }
-    patch({
-      values: next,
-      error: undefined,
-      changed: true,
-      ...(k !== main ? { entries: [], batchFault: undefined, preview: undefined } : {}),
-    })
+    patch(fieldChange(doc, k, value))
   }
   const load = async (k: string, f: File) => {
     try {
@@ -175,11 +172,25 @@ export function Fields({
         const v = values[k] ?? ''
         const id = 'field-' + k
         return (
-          <div key={k} class={'field ' + (large ? 'long' : f.type) + (k === main ? ' mainField' : '')}>
+          <div
+            key={k}
+            data-input={large ? k : undefined}
+            class={'field ' + (large ? 'long' : f.type) + (k === main ? ' mainField' : '')}
+          >
             {large ? (
               <div class="fieldTitle">
                 <span>{name}</span>
                 <div class="rowActions">
+                  {f.editor && review && (
+                    <ReviewAction raw={v} editor={f.editor} inline apply={(text) => review(k, text)} />
+                  )}
+                  {f.editor && v !== 'null' && f.default === null && (
+                    <IconButton
+                      title={t('Clear review', '清空修改稿')}
+                      icon={RotateCcw}
+                      action={() => set(k, 'null')}
+                    />
+                  )}
                   {f.type === 'json' && (
                     <IconButton
                       title={t('Format JSON', '格式化 JSON') + ' · ' + name}
@@ -276,7 +287,7 @@ export function PlayView({
 }: {
   doc: Doc
   patch: Change
-  run: () => void
+  run: (next?: Doc['values']) => void
   receive: (fs: File[]) => void
 }) {
   const t = useT(),
@@ -284,12 +295,18 @@ export function PlayView({
   const has = doc.result !== undefined
   const stale = has && JSON.stringify(doc.values) !== doc.stamp
   const current = has && !stale
+  const review = (k: string, text: string) => {
+    const next = fieldChange(doc, k, text)
+    patch(next)
+    run(next.values)
+  }
+  const target = Object.entries(spec.inputs).find(([, f]) => f.editor)
   const filename = spec.output.filename
   const lang = filename.split('.').at(-1)
   return (
     <div class="playGrid">
       <div class="inPane">
-        <Fields doc={doc} patch={patch} receive={receive} />
+        <Fields doc={doc} patch={patch} receive={receive} review={review} />
         <Warning text={doc.error} />
         <div class="playFooter">
           <button
@@ -309,7 +326,11 @@ export function PlayView({
             <I icon={RotateCcw} size={15} />
             {t('Reset example', '恢复示例')}
           </button>
-          <button class="primary runButton" aria-keyshortcuts="Control+Enter Meta+Enter" onClick={run}>
+          <button
+            class="primary runButton"
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            onClick={() => run()}
+          >
             <I icon={Play} size={16} />
             {t('Run tool', '运行工具')}
             <kbd aria-hidden="true">{/Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘' : 'Ctrl'} ↵</kbd>
@@ -336,6 +357,13 @@ export function PlayView({
             />
           </div>
         </div>
+        {current && spec.output.type === 'json' && target && (
+          <ReviewAction
+            raw={doc.result!}
+            editor={target[1].editor!}
+            apply={(text) => review(target[0], text)}
+          />
+        )}
         {has ? (
           <CodeView text={doc.result!} label={t('Output', '输出')} language={lang} />
         ) : (

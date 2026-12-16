@@ -98,22 +98,32 @@ async function suite(language) {
       if (name === 'tests') await click('details summary')
       await check(name)
     }
-    for (const id of ['release-notes', 'jsonl-query', 'unique-lines', 'locale-audit']) {
+    for (const id of [
+      'eval-diff',
+      'locale-slice',
+      'release-notes',
+      'jsonl-query',
+      'unique-lines',
+      'locale-audit',
+    ]) {
       await click('.toolNav .' + id)
       await ready()
       await check(id)
+      if (id === 'locale-slice') {
+        await click('.openReview')
+        await check('review')
+        await close()
+      }
     }
     await click('.views button:nth-child(2)')
     const files = ['first', 'second', 'very-long-name-of-a-translation-file-中文-123456789']
-    await page
-      .locator('.batchGrid input[type=file][multiple]')
-      .setInputFiles(
-        files.map((name, i) => ({
-          name: name + '.json',
-          mimeType: 'application/json',
-          buffer: Buffer.from(i === 1 ? '{' : '{}'),
-        })),
-      )
+    await page.locator('.batchGrid input[type=file][multiple]').setInputFiles(
+      files.map((name, i) => ({
+        name: name + '.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(i === 1 ? '{' : '{}'),
+      })),
+    )
     await click('.batchGrid .primary')
     await page.locator('.resultLink.fault').waitFor()
     await check('queue')

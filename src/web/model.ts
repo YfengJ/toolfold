@@ -53,4 +53,12 @@ export const fresh = (key: string, tool: Tool): Doc => ({
   files: [],
   entries: [],
 })
+export function fieldChange(doc: Doc, k: string, value: string): Partial<Doc> {
+  return {
+    values: { ...doc.values, [k]: value },
+    error: undefined,
+    changed: true,
+    ...(k !== primary(doc.tool.spec) ? { entries: [], batchFault: undefined, preview: undefined } : {}),
+  }
+}
 export type Change = (s: Partial<Doc>) => void

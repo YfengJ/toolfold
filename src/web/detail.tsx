@@ -83,7 +83,17 @@ export function SourceView({
     </div>
   )
 }
-export function TestsView({ doc, test, source }: { doc: Doc; test: () => void; source: () => void }) {
+export function TestsView({
+  doc,
+  test,
+  source,
+  repair,
+}: {
+  doc: Doc
+  test: () => void
+  source: () => void
+  repair: () => void
+}) {
   const t = useT(),
     tests = doc.tool.spec.tests
   const all = doc.tested
@@ -105,6 +115,20 @@ export function TestsView({ doc, test, source }: { doc: Doc; test: () => void; s
         </button>
       </div>
       <Warning text={doc.error} />
+      {all?.some((result) => !result.pass) && (
+        <div class="rowTitle repair">
+          <p class="soft">
+            {t(
+              'Prepare a prompt with the source and failed checks. Review it before sending it to your AI.',
+              '可将源码和失败用例整理成修复请求，检查后发给你常用的 AI。',
+            )}
+          </p>
+          <button class="secondary" onClick={repair}>
+            {t('Prepare a fix', '生成修复请求')}
+            <I icon={ArrowUpRight} size={14} />
+          </button>
+        </div>
+      )}
       {!tests.length ? (
         <p class="soft">
           {t(

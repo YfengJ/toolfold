@@ -105,8 +105,21 @@ for (const [name, engine] of Object.entries(engines)) {
 
     await page.goto(open(savedStudio) + '#en/locale-audit')
     await el('.outPane pre').waitFor()
+    const drop = async (name, text) => {
+      await field(name).evaluate((input, text) => {
+        const dataTransfer = new DataTransfer()
+        dataTransfer.items.add(new File([text], 'reference.json', { type: 'application/json' }))
+        for (const type of ['dragover', 'drop'])
+          input.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }))
+      }, text)
+      await ready()
+      assert.equal(await field(name).inputValue(), text)
+    }
+    const first = await field('Translated JSON').inputValue()
+    await drop('Reference JSON', '{"a":"Hello"}')
+    assert.equal(await field('Translated JSON').inputValue(), first)
     await press('Batch')
-    await field('Reference JSON').fill('{"a":"Hello {name}","b":"Leave"}')
+    await drop('Reference JSON', '{"a":"Hello {name}","b":"Leave"}')
     await el('input[aria-label="Batch files"]').setInputFiles([
       file('zh.json', '{"a":"你好 {name}","b":"离开"}'),
       file('fr.json', '{"a":"Bonjour {nom}"}'),
@@ -130,10 +143,48 @@ for (const [name, engine] of Object.entries(engines)) {
     assert.deepEqual(JSON.parse(strFromU8(zip[report.files[1].file])).placeholders, [
       { path: '/a', expected: ['name'], found: ['nom'] },
     ])
-    await field('Reference JSON').fill('{}')
+    await drop('Reference JSON', '{}')
     assert.equal(await button(/Results and report/).count(), 0)
     await press('Clear')
     console.log(name, '· batch, reference input, result preview, partial failure, retry, ZIP')
+
+    await press('Locale handoff')
+    await el('.openReview').waitFor()
+    const catalog = Object.fromEntries(
+      Array.from({ length: 37 }, (_, i) => [
+        'settings.option' + i,
+        { en: 'Option ' + i, 'zh-CN': '选项' + i, fr: 'Option ' + i },
+      ]),
+    )
+    await field('Multilingual catalog').fill(JSON.stringify(catalog))
+    await press('Run tool')
+    await press('Review rows · 37')
+    await press('Next page')
+    assert.equal(await el('dialog .pager span').textContent(), '2 / 7')
+    await field('Search rows').fill('settings.option34')
+    const edit = field('after · settings.option34')
+    await edit.fill('暂存')
+    await press('Reset settings.option34')
+    assert.equal(await edit.inputValue(), '选项34')
+    await edit.fill('新选项')
+    await press('Close')
+    await press('Keep editing')
+    const review = JSON.parse(readFileSync(await download('review.json'), 'utf8'))
+    assert.equal(review.entries['settings.option34'].after, '新选项')
+    await press('Apply and run')
+    await el('dialog').waitFor({ state: 'detached' })
+    await ready()
+    catalog['settings.option34']['zh-CN'] = '新选项'
+    assert.deepEqual(JSON.parse(await output()), catalog)
+    await field('Multilingual catalog').fill(JSON.stringify(catalog))
+    await press('Run tool')
+    await el('.warning').waitFor()
+    assert.match(await el('.warning').textContent(), /Changed since extraction/)
+    assert.ok(await button('Download result').isDisabled())
+    await press('Clear review')
+    await press('Run tool')
+    await el('.openReview').waitFor()
+    console.log(name, '· review 37 rows, edit, reuse, merge, reject stale patches')
 
     await press('Create a tool')
     await field('What should the tool do?').fill('Count words, including short words.')
@@ -151,6 +202,10 @@ for (const [name, engine] of Object.entries(engines)) {
     await el('.appError').waitFor()
     assert.match(await el('.appError').textContent(), /Fix failing tests/)
     assert.equal(await el('dialog').count(), 0)
+    await press('Prepare a fix')
+    const fix = await el('.promptPreview pre').textContent()
+    assert.ok(fix.includes(broken) && fix.includes('Result differs') && !fix.includes('NOT-IN-APP'))
+    await press('Close')
     await press('Edit source and tests')
     await field('Tool source').fill(starter)
     await press('Playground')
