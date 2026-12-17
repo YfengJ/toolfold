@@ -4,9 +4,12 @@ import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, statSync }
 import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { invoke, unpack } from './fixtures.mjs'
+import { demoInput } from './sample.mjs'
 
-const dir = process.argv[2] ? resolve(process.argv[2]) : mkdtempSync(join(tmpdir(), 'toolfold-demo-'))
-if (process.argv[2]) {
+const starter = process.argv[2] === '--starter'
+const destination = starter ? undefined : process.argv[2]
+const dir = destination ? resolve(destination) : mkdtempSync(join(tmpdir(), 'toolfold-demo-'))
+if (destination) {
   mkdirSync(dirname(dir), { recursive: true })
   mkdirSync(dir)
 }
@@ -14,33 +17,7 @@ const path = (f) => join(dir, f)
 const get = (f) => JSON.parse(readFileSync(path(f), 'utf8'))
 const put = (f, s) => writeFileSync(path(f), JSON.stringify(s, null, 2), { flag: 'wx' })
 const app = resolve('dist/locale-slice.html')
-const labels = {
-  en: 'Preferences',
-  es: 'Preferencias',
-  fr: 'Préférences',
-  de: 'Einstellungen',
-  it: 'Preferenze',
-  pt: 'Preferências',
-  ja: '環境設定',
-  ko: '환경설정',
-  'zh-CN': '偏好设置',
-  'zh-TW': '偏好設定',
-  nl: 'Voorkeuren',
-  pl: 'Preferencje',
-  sv: 'Inställningar',
-  tr: 'Tercihler',
-  id: 'Preferensi',
-}
-const prefix = 'editor.'
-const format = (n) => String(n).padStart(4, '0')
-const catalog = Object.fromEntries(
-  Array.from({ length: 1823 }, (_, i) => [
-    (i < 37 ? prefix : 'application.') + 'label_' + format(i),
-    Object.fromEntries(
-      Object.entries(labels).map(([lang, label]) => [lang, label + ' · ' + format(i) + ' · {{name}}']),
-    ),
-  ]),
-)
+const { catalog, prefix } = demoInput()
 const commands = ['--input', 'catalog.json', '--set', 'prefix=' + prefix]
 try {
   put('catalog.json', catalog)
@@ -84,7 +61,11 @@ try {
   console.log(
     'CLI and exported skill · identical results · 1 value changed · 27,344 unchanged · stale edit rejected',
   )
-  if (process.argv[2]) console.log('Files saved in', dir)
+  if (starter) {
+    const { writeStarter } = await import('./starter.mjs')
+    writeStarter(dir)
+  }
+  if (destination) console.log('Files saved in', dir)
 } finally {
-  if (!process.argv[2]) rmSync(dir, { recursive: true, force: true })
+  if (!destination) rmSync(dir, { recursive: true, force: true })
 }

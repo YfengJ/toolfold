@@ -44,6 +44,21 @@ export function invoke(cwd, args, { input = '', status = 0, program = runner } =
   if (status === 0) assert.equal(r.stderr, '')
   return r
 }
+// Headless WebKit on macOS can report <html> as the pointer target even with
+// a single native input. Check the hit target and use the keyboard there.
+// Linux CI and the other two engines exercise the same path by pointer.
+export async function activate(engine, locator, key = 'Enter') {
+  if (engine !== 'webkit' || process.platform !== 'darwin') return locator.click()
+  await locator.scrollIntoViewIfNeeded()
+  assert.ok(
+    await locator.evaluate((node) => {
+      const r = node.getBoundingClientRect()
+      return node.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+    }),
+  )
+  await locator.press(key)
+}
+
 export function unpack(bytes, root) {
   const files = unzipSync(bytes)
   for (const [file, data] of Object.entries(files)) {

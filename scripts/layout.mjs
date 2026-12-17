@@ -157,6 +157,9 @@ async function suite(language) {
     await click('.boxScope input')
     await check('toolbox-mcp')
     unlinkSync(boxFile)
+    await page.goto(app(language === 'zh' ? 'start/zh.html' : 'start/index.html'))
+    for (const summary of await page.locator('summary').all()) await summary.click()
+    await check('walkthrough')
   } finally {
     await context.close()
   }

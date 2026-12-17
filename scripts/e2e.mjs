@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { unzipSync, strFromU8 } from 'fflate'
-import { data, expected, invoke, unpack } from './fixtures.mjs'
+import { activate, data, expected, invoke, unpack } from './fixtures.mjs'
 
 const file = (name, s) => ({ name, mimeType: 'application/json', buffer: Buffer.from(s) })
 const open = (path) => pathToFileURL(path).href
@@ -84,7 +84,9 @@ for (const [name, engine] of Object.entries(engines)) {
     await press('CLI & MCP')
     await press('Claude Code')
     assert.match(await el('.connectView').textContent(), /claude mcp add --transport stdio/)
-    await field('PowerShell').check()
+    const windows = field('PowerShell')
+    await activate(name, windows, 'Space')
+    assert.ok(await windows.isChecked())
     assert.ok((await el('.connectView').textContent()).includes('(Resolve-Path .\\toolfold.mjs).Path'))
     await press('JSON')
     assert.equal(
