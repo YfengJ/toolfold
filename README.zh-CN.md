@@ -4,13 +4,17 @@
 
 [打开中文工作台](https://yfengj.github.io/toolfold/#zh) · [下载离线版](https://github.com/YfengJ/toolfold/releases/latest/download/toolfold.html) · [下载创作技能](https://github.com/YfengJ/toolfold/releases/latest/download/toolfold-skill.zip) · [English](README.md)
 
-[![用 ToolFold 提取一个模块的翻译，离线改字，再用同一个工具合并。](docs/demo-zh.gif)](https://yfengj.github.io/toolfold/#zh/locale-slice)
+[![用 ToolFold 提取一个模块的翻译，离线改字，再用同一个工具合并。](docs/demo-zh.gif)](https://yfengj.github.io/toolfold/start/zh.html)
+
+[跟着动图试一次](https://yfengj.github.io/toolfold/start/zh.html) · [下载离线示例包](https://yfengj.github.io/toolfold/start/toolfold-starter.zip) · [校验值](https://yfengj.github.io/toolfold/start/SHA256SUMS)
+
+解压后双击 **zh.html**，可以断网试翻译交接和 AI 评测对比。包里有完整的虚构样例、工具箱、工作台和运行器。只在终端和 AI 客户端里使用时需要 Node.js。
 
 ## 先试一次翻译交接
 
 项目有 15 种语言，所有文案都在一份 JSON 总表里。这次只想请同事校对编辑器模块的 37 条中文，需要把原文和旧译文一并给他。下个版本，还要重复这件事。
 
-1. 打开[按模块交接翻译](https://yfengj.github.io/toolfold/#zh/locale-slice)，点击 **逐条校对**，改一条译文，按 **应用并运行**。输出就是更新后的总表。
+1. 打开[完整示例](https://yfengj.github.io/toolfold/start/locale-slice.html#zh)，点击 **逐条校对 · 37**，搜索 `0012`，改一句译文并保留 `{{name}}`。点击 **应用并运行**，输出就是更新后的总表。
 2. 要请别人帮忙，点击 **导出工具 → 离线 HTML**。把 HTML 和提取出的校对稿一起发给同事。他可以断网改字，下载 `review.json` 交回，无须拿到完整总表。
 3. 用配套运行器在终端调用同一份 HTML，或导出 **Agent Skill** 放进项目。以后再做同样的事，沿用已经核对过的规则和测试。
 

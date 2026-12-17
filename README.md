@@ -6,13 +6,17 @@
 
 [![Project checks](https://github.com/YfengJ/toolfold/actions/workflows/pages.yml/badge.svg)](https://github.com/YfengJ/toolfold/actions/workflows/pages.yml) [![MIT](https://img.shields.io/badge/license-MIT-3655ED)](LICENSE)
 
-[![ToolFold demo. Extract one module, review a translation offline, and reuse the same tool in a terminal or an agent.](docs/demo-en.gif)](https://yfengj.github.io/toolfold/#en/locale-slice)
+[![ToolFold demo. Extract one module, review a translation offline, and reuse the same tool in a terminal or an agent.](docs/demo-en.gif)](https://yfengj.github.io/toolfold/start/index.html)
+
+[Try the full demo](https://yfengj.github.io/toolfold/start/index.html) · [Download the offline kit](https://yfengj.github.io/toolfold/start/toolfold-starter.zip) · [Checksums](https://yfengj.github.io/toolfold/start/SHA256SUMS)
+
+For the offline version, unzip the kit and open **START.html**. It includes the working example, a project toolbox, the studio and sample files for both the translation and AI evaluation exercises. Only the terminal and agent workflows need Node.js.
 
 ## One small file for a recurring job
 
 Your team keeps 15 languages in a single JSON file. A translator needs 37 messages from one module. You can ask an AI to write the extraction and merge rules once, check them, then reuse the same logic every release.
 
-1. [Open the locale tool](https://yfengj.github.io/toolfold/#en/locale-slice). Choose **Review rows**, edit a translation and click **Apply and run**.
+1. [Open the full catalog](https://yfengj.github.io/toolfold/start/locale-slice.html#en). Choose **Review rows · 37**, search for `0012`, edit the translation and click **Apply and run**. Keep the `{{name}}` placeholder.
 2. **Export tool → Offline HTML** gives a teammate a working app. Send it with just the review JSON. They can edit offline and return their changes.
 3. Run that same HTML from a build script, export an **Agent Skill**, or connect via **MCP**. All three use the same source and tests.
 

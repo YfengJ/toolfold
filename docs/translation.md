@@ -4,7 +4,13 @@
 
 Suppose your application keeps every language in one JSON file. A translator needs only the editor module in Chinese, with English for reference. ToolFold can extract that subset into a small file and merge the returned changes into a fresh copy of the catalog.
 
-## Try it without a terminal
+## Follow the full demo
+
+[Open the 37-message example](https://yfengj.github.io/toolfold/start/locale-slice.html#en) or [download the kit](https://yfengj.github.io/toolfold/start/toolfold-starter.zip) and open **START.html** after extraction. The page generates the same 1,823-key fictional catalog used by the command-line demo. Choose **Review rows · 37**, search for `0012` and replace `偏好设置` with `编辑器设置`. Leave the number and `{{name}}` as they are. Choose **Apply and run** and download the result. Compare it with `samples/catalog.json` in the kit. Only the Chinese value of `editor.label_0012` changes.
+
+The [guide](https://yfengj.github.io/toolfold/start/index.html) includes a second walkthrough for matching AI evaluation results by case ID. Check the [site manifest](https://yfengj.github.io/toolfold/start/SHA256SUMS) for the ZIP digest. A second manifest inside the ZIP covers the extracted files.
+
+## Try the small example in the studio
 
 1. Open [Translate one module](https://yfengj.github.io/toolfold/#en/locale-slice). The sample is already running. Its key prefix is `settings.`.
 2. Click **Review rows**. Change the translation of `settings.title` and press **Apply and run**. The output is now the full catalog with one edited value. Use the download button beside the output filename.
@@ -68,6 +74,12 @@ Run `npm ci`, `npm run build` and `npm run demo` from the repository. The [demo 
 | Reapply the old review | A conflict identifies the changed key |
 
 ## 中文步骤
+
+[打开 37 条完整示例](https://yfengj.github.io/toolfold/start/locale-slice.html#zh)，或[下载离线包](https://yfengj.github.io/toolfold/start/toolfold-starter.zip)，解压后打开 **zh.html**。点击 **逐条校对 · 37**，搜索 `0012`，把“偏好设置”改成“编辑器设置”，保留编号和 `{{name}}`。点击 **应用并运行**，下载结果。跟包中的 `samples/catalog.json` 比较，只有 `editor.label_0012` 的中文值会变化。
+
+[中文图解](https://yfengj.github.io/toolfold/start/zh.html)还提供 AI 评测对比的例子。离线包可用[网页上的校验值](https://yfengj.github.io/toolfold/start/SHA256SUMS)核对，解压后的文件可用包内的 `SHA256SUMS` 核对。
+
+### 在工作台试用小样例
 
 1. 打开[按模块交接翻译](https://yfengj.github.io/toolfold/#zh/locale-slice)，示例已经运行。点击输出区的 **逐条校对**，改一条译文，按 **应用并运行**，再下载合并后的总表。
 2. 换成自己的文件时，把总表拖进第一个输入框，填好目标语言、键前缀和源语言。最后一栏保持 `null`，点击 **运行工具**。清空键前缀即可选择所有文案。

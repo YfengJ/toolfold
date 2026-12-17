@@ -16,6 +16,8 @@ npm run verify
 
 Open `dist/index.html` directly or use `node dist/toolfold.mjs --help`. Rebuild after changes. The full verification also creates release packages, checks documentation examples, exercises two MCP client SDKs, runs an end-to-end synthetic translation demo, opens apps offline in three browser engines and audits English and Chinese layouts. On Linux, Playwright may require its OS dependencies.
 
+After a build, `npm run starter` checks the translation round trip and creates the bilingual walkthrough, ZIP and independent checksums in `dist/start/`. Run `npm run test:starter` with the Playwright browsers installed to exercise the extracted kit offline. The kit is a companion to the versioned release files and has its own manifest.
+
 ## Add a portable tool
 
 1. Read [the contract](docs/authoring.md) and start from `node dist/toolfold.mjs init`.
